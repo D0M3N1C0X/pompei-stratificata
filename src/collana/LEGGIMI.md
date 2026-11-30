@@ -6,6 +6,7 @@ Codice comune ai progetti della collana: **Dopo il 79** (`pompei-stratificata`) 
 |---|---|
 | `pioggia.js` | la pioggia: gocce attorno a chi guarda, inclinate dal vento, che si accendono e spengono piano |
 | `lucerne.js` | lucerne accese di sera: fiamma, alone e pozza di luce, senza luci vere |
+| `gesti.js` | i gesti a due dita su iPhone e iPad: pizzico, rotazione, trascinamento; che cosa fanno lo decide il progetto |
 | `annunci.js` | una regione `aria-live` per annunciare ai lettori di schermo che cosa è cambiato |
 | `collana.mjs` | verifica, firma e copia della collana |
 | `collana.json` | versione e impronta di ogni file (generato) |

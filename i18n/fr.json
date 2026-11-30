@@ -9,7 +9,7 @@
     },
     "touch": {
       "run": "Courir",
-      "hint": "touche la rue pour y aller · fais glisser pour regarder autour",
+      "hint": "touche la rue pour y aller · fais glisser pour regarder autour · deux doigts : avance et tourne",
       "levettaAria": "Manette de déplacement"
     },
     "brand": {

@@ -9,7 +9,7 @@
     },
     "touch": {
       "run": "Correr",
-      "hint": "toca la calle para ir · arrastra para mirar alrededor",
+      "hint": "toca la calle para ir · arrastra para mirar alrededor · dos dedos: acércate y gira",
       "levettaAria": "Palanca de movimiento"
     },
     "brand": {
