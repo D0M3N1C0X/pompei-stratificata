@@ -718,7 +718,7 @@ export const ERCOLANO = (function(){
     CIELO_E.segui(eCam, elapsed);
     CIELO_E.uni.uNebbia.value.copy(eScene.fog ? eScene.fog.color : eScene.background);
     LUCERNE_E.notte(momento === '79' && eruOre === null ? notteE : 0, elapsed);
-    if(G.terra79.visible) MARE.update(elapsed);
+    if(G.terra79.visible) MARE.update(elapsed, eScene.fog ? eScene.fog.color : null);
     PIOGGIA_E.accendi(pioveE && !inGalleria && eruOre === null ? 1 : 0);
     PIOGGIA_E.update(Math.min(0.1, dt), eCam);
 

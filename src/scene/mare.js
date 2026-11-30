@@ -5,7 +5,8 @@
    e ferma, larga quanto la città. Qui un piano che arriva all'orizzonte,
    con un'onda lunga che lo solleva appena, l'increspatura che scorre (una
    normal map fatta nel codice) e il sole che ci luccica sopra; lungo la
-   battigia una riga di schiuma che va e viene.
+   battigia una riga di schiuma che va e viene. Verso l'orizzonte il mare
+   riflette il cielo (Fresnel): di fronte è scuro, di taglio è chiaro.
 
    La linea di costa resta quella della scena (ercolano-pianta.js); onde,
    colore e schiuma sono [disegno].
@@ -65,9 +66,19 @@ export function creaMare({ riva, y, x0 = -85, x1 = 85 }){
     color: new Color(0x2e5866), roughness: 0.22, metalness: 0.0,
     normalMap: normali, normalScale: new Vector2(0.55, 0.55)
   });
-  const tempo = { value: 0 };
+  const tempo = { value: 0 }, cielo = { value: new Color(0x9fb4bd) };
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTempoMare = tempo;
+    sh.uniforms.uCieloMare = cielo;
+    // il cielo riflesso: poco guardando in giù, quasi tutto verso l'orizzonte
+    // (Fresnel, nell'approssimazione di Schlick, acqua: 2% di fronte)
+    sh.fragmentShader = 'uniform vec3 uCieloMare;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+      {
+        float cosV = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
+        float fr = 0.02 + 0.98 * pow( 1.0 - cosV, 5.0 );
+        outgoingLight = mix( outgoingLight, uCieloMare, fr * 0.85 );
+      }
+      #include <opaque_fragment>`);
     sh.vertexShader = 'uniform float uTempoMare;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       // l'onda lunga che viene dal largo, più bassa vicino alla riva
       float riva = clamp( ( position.z - ${riva.toFixed(3)} ) / 6.0, 0.0, 1.0 );
@@ -88,8 +99,10 @@ export function creaMare({ riva, y, x0 = -85, x1 = 85 }){
 
   return {
     meshes: [mare, riga],
-    update(t){
+    // cieloColore: il colore del cielo verso l'orizzonte (la nebbia della scena)
+    update(t, cieloColore){
       tempo.value = t;
+      if(cieloColore) cielo.value.copy(cieloColore);
       normali.offset.set(t * 0.012, t * 0.02);
       // la schiuma sale e si ritira con l'onda, ogni 6 s circa
       const f = 0.5 + 0.5 * Math.sin(t * 1.05);

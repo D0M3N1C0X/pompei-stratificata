@@ -15,7 +15,7 @@
 // la pagina nuova con i testi vecchi. Adesso il nome lo scrive
 // scripts/publish.js a ogni pubblicazione, con un'impronta di index.html e
 // delle lingue: non c'è più niente da ricordare.
-const CACHE = 'dopo79-v8-eca232a7c7';
+const CACHE = 'dopo79-v8-49fe7b2ba1';
 
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
