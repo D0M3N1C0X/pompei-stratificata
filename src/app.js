@@ -65,6 +65,9 @@ import { creaLucerne } from './collana/lucerne.js';
 import { creaPioggia } from './collana/pioggia.js';
 import { creaAnnunci } from './collana/annunci.js';
 import { creaGesti } from './collana/gesti.js';
+import { creaInvecchia } from './collana/invecchia.js';
+import { installaFoschiaAltezza } from './collana/foschia.js';
+import { creaCipressi } from './scene/alberi.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -124,6 +127,10 @@ ERCOLANO.textures(TEX, { SCALA_MONDO, mappaMondo });
 
 const scene = new Scene();
 scene.fog = new Fog(PAL.fog, 240, 860);
+/* La nebbia si dirada salendo (collana/foschia.js) [disegno]: la piana del
+   Sarno sfuma, la cima del Vesuvio (1200 m circa prima del 79) resta più
+   netta. Si dimezza ogni 120 m circa; in alto ne restano tre quinti. */
+installaFoschiaAltezza({ metri:4, base:0, spessore:170, fondo:0.6 });
 // la cupola del cielo e i Monti Lattari all'orizzonte (src/scene/cielo.js)
 const CIELO = creaCielo();
 scene.add(CIELO.mesh);
@@ -322,6 +329,7 @@ const HOUSES_ROOF = [];
 const isTouch = matchMedia('(pointer: coarse)').matches;
 
 const buckets = new Map();
+const CIPRESSI = [];          // [x, y, z, altezza, larghezza]: i cipressi dei peristili (scene/alberi.js)
 function block(x,y,z,w,h,d,color,geo){
   const key = color + '|' + (geo === CYL ? 'c' : 'b');
   let b = buckets.get(key);
@@ -1026,9 +1034,10 @@ for(const casa of HOUSES){
   if(grand) cortili(x, z, w, d);
   if(grand && rnd() > 0.45){             // cipresso nel peristilio
     const tx = cx + (rnd()-0.5)*1.6, tz = cz + (rnd()-0.5)*1.6;
-    block(tx, 0, tz, 0.34, 0.6, 0.34, 0x5a4a37);
-    for(let k=0;k<4;k++)
-      block(tx, 0.6 + k*0.55, tz, 1.5 - k*0.3, 0.58, 1.5 - k*0.3, k<2 ? 0x54633f : 0x5f6e48);
+    // la chioma vera la fa scene/alberi.js; altezza e larghezza dal posto,
+    // non da rnd(): un'estrazione in più cambierebbe tutte le case dopo
+    const n = Math.abs(Math.sin(tx * 12.9898 + tz * 78.233) * 43758.5453) % 1;
+    CIPRESSI.push([tx, 0, tz, 2.5 + n * 0.7, 0.62 + n * 0.16]);   // 10–13 m, larghi 2,5–3 m
   }
 }
 
@@ -1134,6 +1143,10 @@ const SUOLO_AO = new Set([0x8f8776, 0x847c6b, PAL.terrace, PAL.street, PAL.kerb,
 const MURI_AO = new Set([PAL.wall1, PAL.wall2, PAL.wall3, PAL.stone, PAL.civic, PAL.column,
   0x7c4536, 0x8f8674, PAL.crude]);
 const luceCotta = (mat, muro) => LUCE.applica(mat, muro);
+/* Il piede dei muri sporco, le colature e le macchie larghe (collana/
+   invecchia.js) [disegno]: sugli stessi muri della luce cotta. La quota
+   del suolo segue il deposito, come quella della luce cotta. */
+const INVECCHIA = creaInvecchia({ metri:4, piede:1.1, colature:1, macchie:0.6 });
 
 const dummy = new Object3D();
 const allMaterials = [];
@@ -1156,7 +1169,7 @@ function bake(list, color, geo, parent, shadows, vary){
   });
   if(SCALA_MONDO[texName]) mappaMondo(mat, SCALA_MONDO[texName]);
   if(SUOLO_AO.has(color)) luceCotta(mat, false);
-  else if(MURI_AO.has(color)) luceCotta(mat, true);
+  else if(MURI_AO.has(color)){ luceCotta(mat, true); INVECCHIA.applica(mat); }
   // il vano della porta: la penombra della stanza non dipende dal sole sulla
   // facciata (in ombra tornava nera); la si disegna come luce propria
   if(texName === 'vano'){
@@ -1192,6 +1205,10 @@ function bakeTracked(list, color, geo, parent, shadows){
 }
 
 for(const b of buckets.values()) bakeTracked(b.list, b.color, b.geo, cityGroup);
+const ALBERI = creaCipressi(CIPRESSI, { clip:[clipPlane] });
+cityGroup.add(ALBERI.mesh);
+shadowCasters.push(ALBERI.mesh);
+allMaterials.push(ALBERI.material);
 costruisciVesuvio();
 
 const roofsA = new Group(), roofsB = new Group();
@@ -3327,6 +3344,7 @@ function passo(){
   }
 
   LUCE.quota(depositCurrent);
+  INVECCHIA.uni.uInvQuota.value = depositCurrent;
   stepParticles(dt, t);
   // sui marciapiedi prima del 79, sul deposito dopo: a scala vera chi lavora
   // ai recuperi sparirebbe sotto la cenere
@@ -3334,6 +3352,7 @@ function passo(){
   interni.update(t, dt, depositCurrent);
   PIOGGIA.accendi(piove && !eru.on ? 1 : 0);
   PIOGGIA.update(Math.min(0.1, dt), camera);
+  ALBERI.update(t, CIELO.vento ?? 1);
 
   // cenere
   if(ashGroup.visible){
@@ -3803,6 +3822,7 @@ if(new URLSearchParams(location.search).has('debug')){
                texture:i.memory.textures, programmi:(i.programs || []).length,
                heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
     },
+    cipressi: () => CIPRESSI.map(c => c.slice()),
     giocatore: () => ({ x:player.x, z:player.z, cx:camera.position.x, cz:camera.position.z, volo:flyMode }),
     // avanza la scena di n passi da 1/30 s e restituisce l'immagine del canvas,
     // letta nello stesso giro in cui è stata disegnata
