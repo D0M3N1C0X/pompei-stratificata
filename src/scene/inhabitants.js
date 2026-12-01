@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { POPULATIONS } from '../data/populations.js';
 import { PLACES } from '../data/places.js';
 import { mescolaFigure, ORA } from './figure.js';
+import { creaCarichi } from './carichi.js';
 
 const WALK = { value:0 };
 // Figure, passi e velocità qui sotto sono scritti in metri; il modello misura
@@ -38,6 +39,8 @@ const SHAPES = {
 };
 const TEMP = new Object3D();
 const MODEL = new Matrix4();
+const GIRO = new Matrix4().makeRotationY(Math.PI);   // per i carichi: il verso dei manichini
+const ALTA = new Matrix4();
 
 function rgb(hex){
   const color = new Color(hex);
@@ -311,6 +314,7 @@ function updateMesh(mesh, agents, count, delta, flow, suolo=0){
       TEMP.scale.setScalar(0);
       TEMP.updateMatrix();
       mesh.setMatrixAt(i,TEMP.matrix);
+      if(actor.matrice) actor.matrice.copy(TEMP.matrix);
       continue;
     }
     if(actor.pauseChance>0 && flow!=='out'){
@@ -340,6 +344,7 @@ function updateMesh(mesh, agents, count, delta, flow, suolo=0){
       TEMP.scale.setScalar(0);
       TEMP.updateMatrix();
       mesh.setMatrixAt(i,TEMP.matrix);
+      if(actor.matrice) actor.matrice.copy(TEMP.matrix);
       continue;
     }
     actor.distance%=cycle;
@@ -378,6 +383,14 @@ function updateMesh(mesh, agents, count, delta, flow, suolo=0){
     TEMP.scale.setScalar(actor.scale);
     TEMP.updateMatrix();
     mesh.setMatrixAt(i,TEMP.matrix);
+    // il carico (scene/carichi.js) segue la figura, nel verso dei manichini
+    if(actor.matrice){
+      actor.matrice.copy(TEMP.matrix);
+      if(fronte) actor.matrice.multiply(GIRO);
+      // i carichi sono misurati su un corpo di 1,70 m: si scalano con la figura
+      if(actor.alta) actor.matrice.multiply(ALTA.makeScale(actor.alta,actor.alta,actor.alta));
+      actor.visto=WALK.value;
+    }
   }
   if(count) mesh.instanceMatrix.needsUpdate=true;
   if(walkBlendDirty) walkBlends.needsUpdate=true;
@@ -398,6 +411,8 @@ export function createInhabitants({ streets=[], populations=POPULATIONS, places=
     const people=makeAgents(profile.people,'people',routes,random,profile.flow,sites);
     const dogs=makeAgents(profile.dogs,'dogs',routes,random,profile.flow,sites);
     const birds=makeAgents(profile.pigeons,'birds',routes,random,profile.flow,sites);
+    // dopo tutti gli altri estratti: le popolazioni senza carichi restano come prima
+    const carichi=profile.carichi ? (g => creaCarichi(people,profile.carichi,random,g)) : null;
     const epochGroup=new Group();
     epochGroup.name=profile.name;
     epochGroup.visible=profile.epoch===0;
@@ -408,7 +423,7 @@ export function createInhabitants({ streets=[], populations=POPULATIONS, places=
     const birdMesh=populationMesh(sharedBird,BIRD_MATERIAL,birds,'piccioni-'+profile.name);
     epochGroup.add(human,dogMesh,birdMesh);
     group.add(epochGroup);
-    populationGroups.push({ profile, group:epochGroup, people, dogs, birds, human, dogMesh, birdMesh });
+    populationGroups.push({ profile, group:epochGroup, people, dogs, birds, human, dogMesh, birdMesh, carichi:carichi?.(epochGroup) });
   }
   return {
     group,
@@ -462,6 +477,7 @@ export function createInhabitants({ streets=[], populations=POPULATIONS, places=
             // per chi fugge (se movimenti.glb li ha: vedi figure.js)
             g.getAttribute('instanceGesto').array[j] = a.activityPlace === 'bottega' || a.activityPlace === 'fontana' ? 1 : 0;
             g.getAttribute('instanceCorsa').array[j] = item.profile.flow === 'out' ? 1 : 0;
+            a.alta = (v.info.altezza || 1.7) / 1.7;
           });
           item.group.add(mesh);
           return { mesh, agents };
@@ -500,6 +516,13 @@ export function createInhabitants({ streets=[], populations=POPULATIONS, places=
         item.uccelli = metti(piccioni, item.birds, item.birdMesh);
       }
     },
+    // per le prove: dove sono adesso le persone con un carico (scene/carichi.js)
+    carichi(){
+      const a=populationGroups[this.epoch];
+      return (a?.people||[]).filter(p => p.carico && p.matrice).map(p => {
+        const e=p.matrice.elements; return { tipo:p.carico, x:e[12], y:e[13], z:e[14] };
+      });
+    },
     setDensity(value){
       this.density=Math.max(0,Math.min(1,value));
     },
@@ -513,6 +536,7 @@ export function createInhabitants({ streets=[], populations=POPULATIONS, places=
       if(active.figure)
         for(const part of active.figure) updateMesh(part.mesh,part.agents,count(part.agents),delta,active.profile.flow,suolo);
       else updateMesh(active.human,active.people,count(active.people),delta,active.profile.flow,suolo);
+      active.carichi?.update(time);
       if(active.cani) for(const part of active.cani) updateMesh(part.mesh,part.agents,count(part.agents),delta,active.profile.flow,suolo);
       else updateMesh(active.dogMesh,active.dogs,count(active.dogs),delta,active.profile.flow,suolo);
       if(active.uccelli) for(const part of active.uccelli) updateMesh(part.mesh,part.agents,count(part.agents),delta,active.profile.flow,suolo);

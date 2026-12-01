@@ -1102,8 +1102,21 @@ const contornoMisura = (() => {
 })();
 piscina.add(contornoMisura);
 // nel 79 la gente si ferma anche alle fontane e davanti ai banconi
-const inhabitants = createInhabitants({ streets:STREETS, siti:{
-  0: [...FONTANE, ...BOTTEGHE.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.5 }))]
+/* ------------------------------------------------ il mercato nel foro
+   Il fregio del foro dai Praedia di Giulia Felice (Napoli, MANN, inv.
+   9057–9069 e seguenti) mostra il mercato sotto i portici: banchi bassi,
+   chi vende stoffe, scarpe, pentole e pane, i teli tesi fra le colonne,
+   la gente che guarda e compra. Qui, la vigilia, 13 banchi per lato lungo
+   la piazza: posto, numero, misure e merci sono [ipotesi] su quel fregio.
+   Un percorso per il mezzo della piazza porta chi compra davanti ai banchi. */
+const MERCATO = [];                      // [x, z, lato]: lato −1 a ovest, +1 a est
+for(const [x, lato] of [[-113.15, -1], [-102.85, 1]])
+  for(let i = 0; i < 13; i++) MERCATO.push([x, -15.6 + i * 2.6, lato]);
+const mercatoGroup = new Group(); scene.add(mercatoGroup);
+const PERCORSO_FORO = { a:[-108, -17.5], b:[-108, 17.5], w:9.0, mw:0.2, hh:0 };
+const inhabitants = createInhabitants({ streets:[...STREETS, PERCORSO_FORO], siti:{
+  0: [...FONTANE, ...BOTTEGHE.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.5 })),
+      ...MERCATO.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.4 }))]
 }});
 scene.add(inhabitants.group);
 /* Dentro le tre case misurate: percorsi brevi negli spazi grandi (atri,
@@ -1209,6 +1222,24 @@ const ALBERI = creaCipressi(CIPRESSI, { clip:[clipPlane] });
 cityGroup.add(ALBERI.mesh);
 shadowCasters.push(ALBERI.mesh);
 allMaterials.push(ALBERI.material);
+// i banchi del mercato nel foro (vedi MERCATO): qui, dopo i materiali
+{
+  const pezzi = new Map(), metti = (c, [x, y, z, w, h, d]) => { if(!pezzi.has(c)) pezzi.set(c, []); pezzi.get(c).push([x, y + h/2, z, w, h, d]); };
+  const MERCI = [0xa4603e, 0xb8864e, 0x8a3a2e, 0x3e5a6e, 0xc9b98f, 0x5b4a3a, 0x7d8a4a];
+  MERCATO.forEach(([x, z, lato], i) => {
+    // il banco: piano di 1,4 × 0,7 m alto 90 cm, sopra la merce, un telo a 2,3 m
+    metti(0x6b4f35, [x, 0.21, z, 0.18, 0.025, 0.36]);
+    metti(0x5a4330, [x, 0, z - 0.15, 0.03, 0.21, 0.03]); metti(0x5a4330, [x, 0, z + 0.15, 0.03, 0.21, 0.03]);
+    const m = MERCI[(i * 5 + (lato > 0 ? 3 : 0)) % MERCI.length];
+    for(let k = 0; k < 3; k++) metti(m, [x - lato * 0.02, 0.235, z - 0.11 + k * 0.11, 0.1, 0.04 + 0.02 * ((i + k) % 2), 0.07]);
+    metti(i % 3 ? 0xd8ccb0 : 0xb9784e, [x - lato * 0.12, 0.575, z, 0.34, 0.008, 0.5]);
+  });
+  // un solo InstancedMesh, il colore per pezzo: una chiamata di disegno invece di dieci
+  const tutti = [...pezzi].flatMap(([c, list]) => list.map(b => [b, c]));
+  const mesh = bake(tutti.map(([b]) => b), 0xffffff, BOX, mercatoGroup, true, false);
+  tutti.forEach(([, c], i) => mesh.setColorAt(i, tintColor.setHex(c)));
+  mesh.instanceColor.needsUpdate = true;
+}
 costruisciVesuvio();
 
 const roofsA = new Group(), roofsB = new Group();
@@ -1793,6 +1824,7 @@ function applyEpoch(i, silent){
   if(!eru.on) lapilli.points.visible = false;
   smoke.points.visible = !!e.shanty;
   birds.visible = (i === 0 || i === 4 || i === 7);
+  mercatoGroup.visible = i === 0;
   inhabitants.setEpoch(i);
   interni.setEpoch(i);
   applyLight();
@@ -3823,6 +3855,7 @@ if(new URLSearchParams(location.search).has('debug')){
                heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
     },
     cipressi: () => CIPRESSI.map(c => c.slice()),
+    carichi: () => inhabitants.carichi(),
     giocatore: () => ({ x:player.x, z:player.z, cx:camera.position.x, cz:camera.position.z, volo:flyMode }),
     // avanza la scena di n passi da 1/30 s e restituisce l'immagine del canvas,
     // letta nello stesso giro in cui è stata disegnata
