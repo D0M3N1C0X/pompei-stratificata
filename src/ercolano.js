@@ -42,7 +42,9 @@ import {
   RingGeometry,
   Scene,
   SphereGeometry,
-  Vector2
+  Vector2,
+  InstancedMesh,
+  Object3D
 } from 'three';
 
 export const ERCOLANO = (function(){
@@ -309,6 +311,42 @@ export const ERCOLANO = (function(){
     const fx = -18/U + 0.75 + i*1.5;
     forniciX.push(fx);
     box(fx, BEACH_Y, FRONTE_F + 0.02, 0.8, m(3.4), 0.1, M.dep3, false);       // il vano, in ombra
+  }
+  /* Le barche tirate in secco sulla spiaggia, nel 79. Sulla spiaggia antica
+     nel 1982 si è trovata una barca di legno lunga circa 9 m (vedi la
+     scheda dei fornici): queste tre hanno la sua misura, 9 × 2,2 m, ma
+     posto, numero e forma sono [disegno]. Uno scafo è mezzo cilindro
+     aperto, stretto alle punte, con la prua verso il mare. */
+  {
+    const scafo = new CylinderGeometry(1, 1, 1, 14, 12, true, -Math.PI / 2, Math.PI);   // la metà di sotto, dopo la rotazione
+    scafo.rotateX(Math.PI / 2);                     // l'asse lungo z
+    const pos = scafo.attributes.position;
+    for(let i = 0; i < pos.count; i++){
+      const t = pos.getZ(i) + 0.5;                  // 0 a poppa, 1 a prua
+      const largo = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.55);
+      const su = 1 - 0.35 * Math.pow(Math.abs(2 * t - 1), 3);   // le punte un poco più alte
+      pos.setX(i, pos.getX(i) * largo);
+      pos.setY(i, pos.getY(i) * largo * 0.85 + (1 - su) * -0.4 + 0.9);
+    }
+    scafo.computeVertexNormals();
+    const MB = mat(0x5e4632); MB.side = DoubleSide;
+    const MB2 = mat(0x8a6a48);
+    // due InstancedMesh, scafi e banchi: due chiamate di disegno per tutte le barche
+    const POSTI = [[-6.5, 31.4, 0.12], [-3.2, 31.8, -0.08], [14.5, 31.2, 0.2]];
+    const scafi = new InstancedMesh(scafo, MB, POSTI.length), banchi = new InstancedMesh(BOXG, MB2, POSTI.length * 3);
+    const o = new Object3D(), l = new Object3D();
+    POSTI.forEach(([x, z, a], i) => {
+      o.position.set(x, BEACH_Y, z); o.rotation.set(0, a, 0);
+      o.scale.set(m(2.2) / 2, m(1.0), m(9));          // larga 2,2 m, alta 1 m, lunga 9 m
+      o.updateMatrix(); scafi.setMatrixAt(i, o.matrix);
+      // i banchi dei rematori, di traverso, poco sotto il bordo
+      [-0.24, 0, 0.22].forEach((bz, k) => {
+        l.position.set(0, 0.78, bz); l.scale.set(1.75 * Math.sin(Math.PI * (bz + 0.5)) ** 0.55, 0.05, 0.035);
+        l.updateMatrix();
+        banchi.setMatrixAt(i * 3 + k, l.matrix.premultiply(o.matrix));
+      });
+    });
+    for(const im of [scafi, banchi]){ im.castShadow = im.receiveShadow = true; G.terra79.add(im); }
   }
   box(9.5, TER_Y, 22.75, m(3), m(1.2), m(2), M.marcia);                         // ara di Nonio Balbo
   for(let i=0;i<8;i++)                                                          // scalinata verso la spiaggia
