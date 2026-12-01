@@ -14,6 +14,8 @@ export const PLACES = [
   { id:"foro", x:-108, z:8, y:3.4, from:2, to:7 },
   { id:"anfiteatro", x:124, z:36, y:4, from:2, to:7 },
   { id:"palestra", x:87, z:41, y:3, from:0, to:7 },
+  // le scritte incise sulle colonne del portico ovest (Ancient Graffiti Project)
+  { id:"scritte-palestra", x:72, z:40, y:2.6, from:0, to:7 },
   { id:"horrea", x:-132, z:38, y:3, from:2, to:7 },
   { id:"mosaici", x:-95, z:48, y:3, from:3, to:7 },
   { id:"quadriportico", x:-62, z:60, y:3, from:3, to:7 },
