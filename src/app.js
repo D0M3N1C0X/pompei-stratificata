@@ -64,6 +64,7 @@ import { creaCielo, creaMonti } from './scene/cielo.js';
 import { creaLucerne } from './collana/lucerne.js';
 import { creaPioggia } from './collana/pioggia.js';
 import { creaAnnunci } from './collana/annunci.js';
+import { creaGesti } from './collana/gesti.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -2405,12 +2406,35 @@ cv.addEventListener('pointerdown', e => {
 });
 addEventListener('pointerup', () => dragging = false);
 addEventListener('pointermove', e => {
-  if(!dragging || locked) return;
+  if(!dragging || locked || GESTI.due) return;
   if(Math.hypot(e.clientX - downX, e.clientY - downY) > 10) trascinato = true;
   yawT   -= (e.clientX - lastX) * 0.004;
   pitchT -= (e.clientY - lastY) * 0.004;
   pitchT = Math.max(-1.35, Math.min(1.15, pitchT));
   lastX = e.clientX; lastY = e.clientY;
+});
+
+/* ---- due dita (collana/gesti.js) ---------------------------------------
+   Allargare le dita porta avanti, stringerle indietro; ruotarle gira lo
+   sguardo come si gira una carta; in volo, trascinarle in su fa salire.
+   Le dita a distanza doppia valgono circa 4 m a piedi e 110 m in volo. */
+const GESTI = creaGesti(cv, {
+  inizio(){ dragging = false; trascinato = true; },
+  muovi({ scala, rot, dy }){
+    if(locked || sectionOn || flight || presenting || ercOn || compareOn) return;
+    const passo = Math.log(scala);
+    yawT -= rot;
+    if(flyMode){
+      const dir = new Vector3(); camera.getWorldDirection(dir);
+      camera.position.addScaledVector(dir, passo * 40);
+      camera.position.y = Math.max(0.6, Math.min(320, camera.position.y - dy * 0.12));
+    } else {
+      if(percorso) fermaPercorso();
+      // a piccoli passi: un pizzico svelto non deve saltare un muro sottile
+      const l = passo * 1.5, n = Math.ceil(Math.abs(l) / 0.08);
+      for(let i = 0; i < n; i++) tryMove(-Math.sin(yaw) * l / n, -Math.cos(yaw) * l / n);
+    }
+  }
 });
 
 // ---- levetta virtuale per il touch -------------------------------------
@@ -3227,6 +3251,8 @@ let sunTimer = 0;
 const isMobile = isTouch || /iPhone|iPad|Android/i.test(navigator.userAgent);
 let frames = 0, acc = 0, settle = 0;
 function autoQuality(dt){
+  // a 30 fotogrammi voluti la misura direbbe «lento»: si ricomincia a contare
+  if(limitato){ frames = 0; acc = 0; return; }
   frames++; acc += dt;
   if(acc < 0.9) return;
   const fps = frames/acc;
@@ -3254,8 +3280,19 @@ let dtFisso = null;
 let senzaDisegno = false;
 let contoFotogramma = { chiamate:0, triangoli:0 };
 const pixelProva = new Uint8Array(4);
+/* Batteria: su telefono e tablet, quando nessuno tocca nulla da 6 secondi
+   e la vista è ferma, si disegna un fotogramma sì e uno no (30 al secondo
+   invece di 60): la gente che cammina resta fluida, il telefono scalda
+   meno. Con la qualità «batteria» vale sempre. Al primo tocco si torna a 60. */
+let ultimoGesto = performance.now(), saltaFotogramma = false, limitato = false;
+for(const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
+  addEventListener(ev, () => { ultimoGesto = performance.now(); }, { passive:true });
 function tick(){
   requestAnimationFrame(tick);
+  limitato = isMobile && dtFisso === null && (QUALITY[qIndex].id === 'batteria' ||
+    (performance.now() - ultimoGesto > 6000 && !ercOn && !compareOn && !flight && !percorso && !presenting && !eru.on &&
+     vel.lengthSq() < 1e-4 && Math.abs(yawT - yaw) < 1e-3 && stick.x === 0 && stick.y === 0));
+  if(limitato){ saltaFotogramma = !saltaFotogramma; if(saltaFotogramma) return; }
   passo();
 }
 function passo(){

@@ -100,6 +100,22 @@ Nelle foto non ci sono i coni verdi dei luoghi né le etichette: in
 un'immagine ferma sembrerebbero difetti. Le inquadrature, l'ora del giorno e
 le didascalie stanno in `scatti.json`.
 
+## L'icona
+
+`app/ios/App/App/Assets.xcassets/AppIcon.appiconset` ha le tre versioni che
+iOS 18 chiede: chiara (quella di sempre), scura (gli strati su fondo
+trasparente, un po' più cupi: il fondo lo mette il sistema) e tinta (in
+grigi, con il tetto più chiaro del cielo perché resti leggibile quando iOS
+la colora). `npm run check` controlla che ci siano tutte e tre.
+
+## Senza rete
+
+L'app non scarica niente: il simulatore, le texture, i suoni e le lingue
+sono dentro `index.html` e `i18n/`, e il dossier è nel pacchetto.
+`npm run check` lo verifica a ogni build (nessuno script, foglio di stile,
+immagine o `fetch` con un indirizzo esterno). Vale anche per la risposta
+«Nessun dato raccolto» qui sopra.
+
 ## Il Mac
 
 Sui Mac con Apple Silicon l'app per iPad si installa così com'è: in App Store

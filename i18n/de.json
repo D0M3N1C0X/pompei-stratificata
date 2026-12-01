@@ -9,7 +9,7 @@
     },
     "touch": {
       "run": "Laufen",
-      "hint": "Straße antippen, um hinzugehen · ziehen, um dich umzusehen",
+      "hint": "Straße antippen, um hinzugehen · ziehen, um dich umzusehen · zwei Finger: näher heran und drehen",
       "levettaAria": "Steuerknüppel"
     },
     "brand": {

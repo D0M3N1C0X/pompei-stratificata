@@ -1,10 +1,11 @@
 {
-  "versione": "0.1.0",
+  "versione": "0.2.0",
   "nota": "Generato da collana.mjs firma: non modificare a mano.",
   "file": {
-    "LEGGIMI.md": "a5c141399e9692ca",
+    "LEGGIMI.md": "68a8bf43fe3a929c",
     "annunci.js": "22b1874bf51fe755",
     "collana.mjs": "7ce7aa23765868f6",
+    "gesti.js": "d35f77467b8761db",
     "lucerne.js": "24ab87a9c9c3d900",
     "pioggia.js": "f774973e13f0ac58"
   }

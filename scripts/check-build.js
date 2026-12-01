@@ -223,6 +223,27 @@ if(existsSync(join(root, 'dossier/en/index.html'))){
   else ok.push(`collana ${versione}: i file corrispondono al manifest`);
 }
 
+// ── senza rete: l'app (e il sito installato) non carica nulla da fuori.
+//    Gli unici indirizzi assoluti ammessi sono quelli che descrivono la
+//    pagina (canonical, anteprime) e i collegamenti che si aprono a parte.
+{
+  const fuori = [...index.matchAll(/<(script|link|img|source|audio|video|iframe)\b[^>]*\b(?:src|href)="(https?:)?\/\/[^"]+"[^>]*>/gi)]
+    .map(m => m[0]).filter(t => !/rel="canonical"/.test(t));
+  const css = [...index.matchAll(/@import\s+url\(["']?https?:|url\(["']?https?:\/\/[^)]+\)/gi)].map(m => m[0]);
+  const fetchFuori = [...index.matchAll(/fetch\(\s*["'`]https?:\/\//g)].length;
+  esigi(!fuori.length && !css.length && !fetchFuori, 'senza rete: nessuna risorsa caricata da fuori',
+    [...fuori, ...css].slice(0, 3).join(' · ') + (fetchFuori ? ` · ${fetchFuori} fetch esterni` : ''));
+}
+
+// ── le icone dell'app per iOS: chiara, scura e tinta, 1024 px
+{
+  const dir = 'app/ios/App/App/Assets.xcassets/AppIcon.appiconset';
+  const c = JSON.parse(read(`${dir}/Contents.json`));
+  const aspetti = new Set(c.images.map(i => i.appearances?.[0]?.value ?? 'chiara'));
+  const file = c.images.every(i => existsSync(join(root, dir, i.filename)));
+  esigi(file && ['chiara', 'dark', 'tinted'].every(a => aspetti.has(a)), "icone dell'app: chiara, scura e tinta");
+}
+
 // ── il manifest resta leggibile
 try { JSON.parse(read('manifest.webmanifest')); ok.push('manifest.webmanifest è JSON valido'); }
 catch(e){ errori.push(`manifest.webmanifest non è JSON valido — ${e.message}`); }

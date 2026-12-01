@@ -19,7 +19,7 @@ export default {
   "ui": {
     "touch": {
       "run": "Corri",
-      "hint": "tocca la strada per andarci · trascina per guardarti intorno",
+      "hint": "tocca la strada per andarci · trascina per guardarti intorno · due dita: avvicinati e girati",
       "levettaAria": "Levetta di movimento"
     },
     "brand": {

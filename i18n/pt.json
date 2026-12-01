@@ -9,7 +9,7 @@
     },
     "touch": {
       "run": "Correr",
-      "hint": "toca na rua para lá ires · arrasta para olhar à volta",
+      "hint": "toca na rua para lá ires · arrasta para olhar à volta · dois dedos: aproxima-te e roda",
       "levettaAria": "Manípulo de movimento"
     },
     "brand": {

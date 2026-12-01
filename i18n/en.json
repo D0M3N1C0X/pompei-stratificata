@@ -9,7 +9,7 @@
     },
     "touch": {
       "run": "Run",
-      "hint": "tap the street to go there · drag to look around",
+      "hint": "tap the street to go there · drag to look around · two fingers: move closer and turn",
       "levettaAria": "Movement stick"
     },
     "brand": {
