@@ -1,7 +1,8 @@
 /*
    La prova d'avvio: apre davvero il simulatore in un Chrome senza schermo.
 
-     node scripts/prova-avvio.mjs http://localhost:8000/            tutto
+     node scripts/prova-avvio.mjs http://localhost:8000/dist/       tutto, sul sito
+     node scripts/prova-avvio.mjs http://localhost:8000/            tutto, sul file unico
      node scripts/prova-avvio.mjs http://localhost:8000/ --rapida   1–4b
      node scripts/prova-avvio.mjs http://localhost:8000/ --schermate [--riferimento]   1 e 7
 
@@ -110,7 +111,9 @@ try {
     if(r.result && r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'errore nella valutazione');
     return r.result && r.result.result && r.result.result.value;
   };
-  const script = nome => valuta(`(async () => (0, eval)(await (await fetch('scripts/${nome}')).text()))()`, true);
+  // i giri stanno in scripts/ alla radice del server, anche quando la prova
+  // apre il sito in dist/ (http://localhost:8000/dist/)
+  const script = nome => valuta(`(async () => (0, eval)(await (await fetch(location.origin + '/scripts/${nome}')).text()))()`, true);
 
   // apre un indirizzo e aspetta la fine dell'avvio; fallisce sul pannello del guasto
   async function apri(query){

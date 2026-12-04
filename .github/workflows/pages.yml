@@ -1,0 +1,47 @@
+name: Pubblica il sito
+
+# Il sito a più file (dist/, vedi vite.config.js) su GitHub Pages.
+# Funziona quando in Settings → Pages la fonte è «GitHub Actions»; finché è
+# «Deploy from a branch» Pages pubblica ancora l'index.html in radice, e
+# l'ultimo passo di questo flusso fallisce senza toccare il sito.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# una pubblicazione alla volta; quella in corso finisce
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run sito
+      - run: node scripts/check-sito.js
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  pubblica:
+    needs: costruisci
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - id: pubblica
+        uses: actions/deploy-pages@v4
