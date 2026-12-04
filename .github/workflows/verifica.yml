@@ -24,6 +24,12 @@ jobs:
       - name: Installa le dipendenze
         run: npm ci
 
+      # In pochi secondi, prima di tutto il resto: ESLint (anche le variabili
+      # usate prima della loro riga, il guasto del 25 novembre 2026), i tipi
+      # dei moduli puri, i test delle funzioni (test/).
+      - name: Lint, tipi e test
+        run: npm run controlli
+
       - name: Controlla il prodotto già versionato
         run: npm run check
 

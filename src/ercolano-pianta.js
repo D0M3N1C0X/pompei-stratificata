@@ -1,8 +1,6 @@
 import {
   BoxGeometry,
-  BufferGeometry,
   ExtrudeGeometry,
-  Float32BufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,

@@ -51,7 +51,7 @@ import { TOUR, TOUR_EPOCH } from './data/tour.js';
 import { ERCOLANO } from './ercolano.js';
 import { POST } from './post.js';
 import { PAL } from './scene/palette.js';
-import { DOT, PBR, TEX, TEXMAP, SCALA_MONDO, mappaMondo, px } from './scene/textures.js';
+import { DOT, PBR, TEX, TEXMAP, SCALA_MONDO, mappaMondo } from './scene/textures.js';
 import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
@@ -180,6 +180,27 @@ let sunEl = 0.6, sunAz = Math.PI;
 const VOLO_INGRESSO = !new URLSearchParams(location.search).has('debug') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let voloIngresso = 0, introEl = null;
 let CINEMA = null;                        // la resa cinema, creata col menu «Altro» (vedi impostaCinema)
+
+/* ------------------------------------------------------ stato condiviso
+   Le variabili che più parti del file leggono e scrivono, dichiarate qui,
+   prima di ogni funzione che le usa. Sparse lungo il file erano trappole:
+   una funzione chiamata prima della riga della sua variabile si fermava con
+   «Cannot access before initialization» (successo il 25 novembre 2026).
+   ESLint (no-use-before-define) ora lo controlla a ogni build. */
+const cityGroup = new Group();                // la città costruita (vedi «costruzione meshes»)
+const allMaterials = [];                      // i materiali della città, per la qualità e il taglio
+const VESUVIO = { verde: () => {} };          // il verde dei fianchi, impostato da costruisciVesuvio
+let depositTarget = 0, depositCurrent = 0;    // la quota del deposito, voluta e attuale
+const camWorld = new Vector3();
+let ercOn = false;                            // si è a Ercolano
+let compareOn = false;                        // il confronto prima/dopo è aperto
+let luogoAperto = null;                       // l'id del luogo con la scheda aperta (per il link)
+let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0, trascinato = false;   // trascinare per guardare
+let presenting = false, presentTimer = 0;     // la presentazione automatica
+let percorso = null;                          // «tocca dove vuoi andare»: il percorso in corso
+let sectionX = -60;                           // il piano della sezione
+let overview = false;                         // la vista dall'alto
+let ultimoGesto = performance.now(), saltaFotogramma = false, limitato = false;   // la batteria (vedi tick)
 // L'eruzione ora per ora (fase 2): dichiarata qui, prima del sole, perché
 // updateSun e applyLight la leggono fin dal primo fotogramma.
 const eru = { on:false, ore:0, play:false, luce:1, ultimo:null };
@@ -861,7 +882,6 @@ function costruisciVesuvio(){
     attr.needsUpdate = true;
   };
 }
-const VESUVIO = { verde: () => {} };
 // fase → quanto verde sui fianchi: la vigilia (Strabone), poi cenere, poi il
 // ritorno della vegetazione [disegno]
 const VERDE_FASE = [1, 0, 0.25, 0.45, 0.65, 0.7, 0.7, 0.75];
@@ -1054,7 +1074,6 @@ for(const b of [...buckets.values()]){
 
 /* -------------------------------------------------- costruzione meshes */
 
-const cityGroup = new Group();
 scene.add(cityGroup);
 
 /* ------------------------------------ la piscina della Palestra Grande
@@ -1162,7 +1181,6 @@ const luceCotta = (mat, muro) => LUCE.applica(mat, muro);
 const INVECCHIA = creaInvecchia({ metri:4, piede:1.1, colature:1, macchie:0.6 });
 
 const dummy = new Object3D();
-const allMaterials = [];
 const tintColor = new Color();
 function bake(list, color, geo, parent, shadows, vary){
   const texName = TEXMAP.get(color);
@@ -1728,7 +1746,6 @@ PLACES.forEach(p => {
 /* -------------------------------------------------------------- stato */
 
 let epoch = 0;
-let depositTarget = 0, depositCurrent = 0;
 
 /* ------------------------------------------- il riquadro dell'ombra ----
    Prima il riquadro era fisso a ±190 unità, cioè 1520 m di lato, con una
@@ -2448,20 +2465,11 @@ addEventListener('mousemove', e => {
   pitchT = Math.max(-1.35, Math.min(1.15, pitchT));
 });
 
-let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0, trascinato = false;
 cv.addEventListener('pointerdown', e => {
   if(locked) return;
   dragging = true; lastX = downX = e.clientX; lastY = downY = e.clientY; trascinato = false;
 });
 addEventListener('pointerup', () => dragging = false);
-addEventListener('pointermove', e => {
-  if(!dragging || locked || GESTI.due) return;
-  if(Math.hypot(e.clientX - downX, e.clientY - downY) > 10) trascinato = true;
-  yawT   -= (e.clientX - lastX) * 0.004;
-  pitchT -= (e.clientY - lastY) * 0.004;
-  pitchT = Math.max(-1.35, Math.min(1.15, pitchT));
-  lastX = e.clientX; lastY = e.clientY;
-});
 
 /* ---- due dita (collana/gesti.js) ---------------------------------------
    Allargare le dita porta avanti, stringerle indietro; ruotarle gira lo
@@ -2484,6 +2492,16 @@ const GESTI = creaGesti(cv, {
       for(let i = 0; i < n; i++) tryMove(-Math.sin(yaw) * l / n, -Math.cos(yaw) * l / n);
     }
   }
+});
+
+// trascinare con un dito o il mouse gira lo sguardo; con due dita no (GESTI)
+addEventListener('pointermove', e => {
+  if(!dragging || locked || GESTI.due) return;
+  if(Math.hypot(e.clientX - downX, e.clientY - downY) > 10) trascinato = true;
+  yawT   -= (e.clientX - lastX) * 0.004;
+  pitchT -= (e.clientY - lastY) * 0.004;
+  pitchT = Math.max(-1.35, Math.min(1.15, pitchT));
+  lastX = e.clientX; lastY = e.clientY;
 });
 
 // ---- levetta virtuale per il touch -------------------------------------
@@ -2551,7 +2569,6 @@ function pickHotspot(ev){
    lo trova scene/cammino.js sulla stessa griglia delle collisioni, quindi
    gira attorno alle case invece di fermarsi contro il primo muro. Si va al
    passo vero (1,4 m/s); con «Corri» a 4 m/s. Tastiera e levetta lo annullano. */
-let percorso = null;
 const segno = creaSegno({ RingGeometry, MeshBasicMaterial, Mesh, colore:PAL.accent });
 scene.add(segno);
 const pianoSuolo = new Plane(new Vector3(0, 1, 0), 0), puntoSuolo = new Vector3();
@@ -2721,7 +2738,6 @@ scene.add(etSuolo);
 // scavo moderno lo tolga
 function suoloEsiste(){ return epoch >= 2 && epoch <= 6; }
 
-let sectionX = -60;
 function updateSection(){
   sectionZ = Math.max(-72, Math.min(78, sectionZ));
   clipPlane.constant = sectionZ;
@@ -2741,7 +2757,6 @@ addEventListener('wheel', e => {
 
 /* ------------------------------------------------ presentazione e tour */
 
-let presenting = false, presentTimer = 0;
 
 /* La presentazione parte dal punto in cui ti trovi, e da lì non si muove:
    sono le otto fasi a scorrere sullo stesso fotogramma. È lì che
@@ -2861,7 +2876,6 @@ document.getElementById('tourClose').addEventListener('click', stopTour);
 
 /* ------------------------------------------------------------- toolbar */
 
-let overview = false;
 document.getElementById('btnTop').addEventListener('click', () => {
   if(ercOn){ setErcAlto(!ERCOLANO.inVolo()); return; }
   overview = !overview;
@@ -3045,7 +3059,6 @@ btnAudio.addEventListener('click', () => {
 });
 
 /* -------------------------------------------------------- confronto */
-let compareOn = false;
 function setCompare(v){
   if(v && eru.on) chiudiEruzione(true);
   compareOn = !!v;
@@ -3066,7 +3079,6 @@ function setCompare(v){
 document.getElementById('btnCompare').addEventListener('click', () => setCompare(!compareOn));
 
 /* --------------------------------------------------------- Ercolano */
-let ercOn = false;
 // Dentro Ercolano «Dall'alto» e «Volo» comandano la stessa cosa: salire.
 // Da terra la forma dello scavo non si vede — è un cardo di cinque metri
 // fra due insulae — e senza questa il visitatore resta davanti a un muro.
@@ -3287,7 +3299,6 @@ EPOCHS.forEach((e,i) => {
 const clock = { t0: performance.now(), prima: performance.now(), elapsedTime: 0,
   getDelta(){ const ora = performance.now(), dt = (ora - this.prima) / 1000; this.prima = ora; this.elapsedTime = (ora - this.t0) / 1000; return dt; } };
 const fwd = new Vector3(), right = new Vector3(), up = new Vector3(0,1,0);
-const camWorld = new Vector3();
 const compassSvg = document.querySelector('#compass svg');
 let sunTimer = 0;
 
@@ -3333,7 +3344,6 @@ const pixelProva = new Uint8Array(4);
    e la vista è ferma, si disegna un fotogramma sì e uno no (30 al secondo
    invece di 60): la gente che cammina resta fluida, il telefono scalda
    meno. Con la qualità «batteria» vale sempre. Al primo tocco si torna a 60. */
-let ultimoGesto = performance.now(), saltaFotogramma = false, limitato = false;
 for(const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
   addEventListener(ev, () => { ultimoGesto = performance.now(); }, { passive:true });
 function tick(){
@@ -3653,7 +3663,6 @@ addEventListener('resize', () => {
    apre il modello all'inizio, non una pagina rotta. */
 
 var statoPronto = false;   // var e non let: applyEpoch la legge anche prima
-var luogoAperto = null;
 
 function scriviStato(){
   if(!statoPronto || presenting) return;
