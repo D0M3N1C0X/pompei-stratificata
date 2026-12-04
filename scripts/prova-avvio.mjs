@@ -2,7 +2,8 @@
    La prova d'avvio: apre davvero il simulatore in un Chrome senza schermo.
 
      node scripts/prova-avvio.mjs http://localhost:8000/            tutto
-     node scripts/prova-avvio.mjs http://localhost:8000/ --rapida   1–4
+     node scripts/prova-avvio.mjs http://localhost:8000/ --rapida   1–4b
+     node scripts/prova-avvio.mjs http://localhost:8000/ --schermate [--riferimento]   1 e 7
 
    I controlli di check-build.js guardano i file; nessuno avviava la pagina.
    Il 14 ottobre 2026 un errore d'avvio («Cannot access 'N' before
@@ -24,11 +25,16 @@
    6. l'impaginazione a sei misure di finestra, in italiano e in tedesco,
       la lingua con le parole più lunghe (scripts/giro-layout.js): la prima
       volta un pulsante tagliato si vedeva in una sola delle due;
+   4b. l'accessibilità: axe-core (node_modules/axe-core) sulla pagina, con
+      l'interfaccia in vista e con una scheda aperta. Le violazioni gravi o
+      critiche fanno fallire; le altre si stampano soltanto.
    7. le schermate: le inquadrature di store/scatti.json più Ercolano e il
       confronto, in schermate/ con un foglio che le mostra tutte
-      (schermate/index.html). Fallisce se una è vuota o quasi uniforme;
-      se schermate/riferimento/ esiste segnala quanto ognuna è cambiata
-      (con --riferimento le salva lì, per confrontare le prossime).
+      (schermate/index.html). Fallisce se una è vuota o quasi uniforme, e
+      se è cambiata oltre il SOGLIA_SCHERMATE% dei punti rispetto alla sua
+      miniatura di riferimento (240 × 135) in test/schermate/: un cambio di
+      grafica non voluto ferma la PR. Quando il cambio è voluto, si rifanno
+      con --riferimento e si committano insieme alla modifica.
 
    I millisecondi per passo si stampano ma non fanno fallire niente: sul
    processore (SwiftShader) dicono solo se una versione è più lenta
@@ -39,7 +45,7 @@
    c'è; WebGL gira in SwiftShader, sul processore.
 */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +54,12 @@ const radice = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = process.argv.slice(2);
 const base = (arg.find(a => !a.startsWith('--')) || 'http://localhost:8000/').replace(/\/?$/, '/');
 const RAPIDA = arg.includes('--rapida'), RISCRIVI_BUDGET = arg.includes('--budget'), RIFERIMENTO = arg.includes('--riferimento');
+// quanti punti della miniatura (su 100) possono cambiare prima che la prova
+// fallisca: SwiftShader non è identico da una macchina all'altra, e il cielo
+// si muove; una scena cambiata davvero ne cambia molti di più
+const SOGLIA_SCHERMATE = 8;
+// --schermate: solo l'avvio e le schermate (per rifare i riferimenti in fretta)
+const SOLO_SCHERMATE = arg.includes('--schermate');
 const CHROME = process.env.CHROME || (process.platform === 'darwin'
   ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const PORTA = 9400 + Math.floor(Math.random() * 400);
@@ -132,9 +144,11 @@ try {
   await apri('?debug');
   console.log('✓ avvio');
 
+  let giro = null;
+  if(!SOLO_SCHERMATE){
   // 2. il giro di verifica
   fase = 'giro';
-  const giro = await script('giro.js');
+  giro = await script('giro.js');
   if(!giro || !giro.fatti) throw new Error('il giro non ha restituito un esito');
   console.log(`✓ giro (${giro.lang}): ${giro.fatti.fasi} fasi, ${giro.fatti.eruzione} eventi dell'eruzione, ${giro.fatti.classe} tappe in classe, ${giro.fatti.luoghi} luoghi di Pompei, ${giro.fatti.erc} di Ercolano`);
   guai.push(...giro.guai);
@@ -193,7 +207,25 @@ try {
     console.log('  scripts/budget.json riscritto');
   }
 
+  // 4b. l'accessibilità
+  fase = 'accessibilità';
+  await apri('?debug&lang=it');
+  await valuta(readFileSync(join(radice, 'node_modules/axe-core/axe.min.js'), 'utf8'));
+  for(const [nome, prima] of [['interfaccia', ''], ['scheda aperta', `window.pompei.apri('foro');`]]){
+    const v = await valuta(`(async () => { ${prima} await new Promise(r => setTimeout(r, 400));
+      const r = await axe.run(document, { runOnly: { type:'tag', values:['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes:['violations'] });
+      return r.violations.map(x => ({ id:x.id, impatto:x.impact, quanti:x.nodes.length, dove:x.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' · ') }));
+    })()`, true);
+    const gravi = v.filter(x => x.impatto === 'serious' || x.impatto === 'critical');
+    for(const x of v) console.log(`  ${gravi.includes(x) ? '✗' : '·'} axe ${nome}: ${x.id} (${x.impatto}, ${x.quanti}) ${x.dove}`);
+    for(const x of gravi) guai.push(`accessibilità, ${nome}: ${x.id} (${x.impatto}) in ${x.quanti} punti, per esempio ${x.dove}`);
+    console.log(`${gravi.length ? '✗' : '✓'} accessibilità (${nome}): ${gravi.length} violazioni gravi, ${v.length - gravi.length} minori`);
+  }
+
+  }
+
   if(!RAPIDA){
+    if(!SOLO_SCHERMATE){
     // 5. le altre lingue
     for(const lingua of ['it', 'fr', 'de', 'es', 'pt'].filter(l => l !== giro.lang)){
       fase = 'giro in ' + lingua;
@@ -218,10 +250,12 @@ try {
       console.log(`${l.guai.length ? '✗' : '✓'} impaginazione ${l.misura} in ${lingua}: interfaccia sulla scena ` + l.stati.map(s => `${s.stato} ${s.coperto}%`).join(', '));
     }
 
+    }
+
     // 7. le schermate
     fase = 'schermate';
     await misura(960, 540, false);
-    const cartella = join(radice, 'schermate'), rif = join(cartella, 'riferimento');
+    const cartella = join(radice, 'schermate'), rif = join(radice, 'test/schermate');
     mkdirSync(cartella, { recursive:true });
     const { scatti } = JSON.parse(readFileSync(join(radice, 'store/scatti.json'), 'utf8'));
     const elenco = scatti.map(s => ({ nome:s.nome, indirizzo:s.indirizzo, ora:s.ora, passi:s.passi || 45 }))
@@ -246,12 +280,19 @@ try {
         ${riferimento ? `{ const b = pixel(await carica(${JSON.stringify(riferimento)})); let k = 0;
           for(let i = 0; i < a.length; i += 4) if(Math.abs(a[i]-b[i]) + Math.abs(a[i+1]-b[i+1]) + Math.abs(a[i+2]-b[i+2]) > 48) k++;
           cambiati = Math.round(k / n * 1000) / 10; }` : ''}
-        return { url, media: Math.round(s/n), dev: Math.round(dev * 10) / 10, cambiati };
+        // la miniatura, per il riferimento versionato
+        const m = document.createElement('canvas'); m.width = 240; m.height = 135;
+        m.getContext('2d').drawImage(await carica(url), 0, 0, 240, 135);
+        return { url, mini: m.toDataURL('image/png'), media: Math.round(s/n), dev: Math.round(dev * 10) / 10, cambiati };
       })()`, true);
       const png = Buffer.from(esito.url.split(',')[1], 'base64');
       writeFileSync(join(cartella, s.nome + '.png'), png);
       if(esito.dev < 6) guai.push(`schermata ${s.nome}: quasi uniforme (luminanza media ${esito.media}, deviazione ${esito.dev}): la scena non si vede`);
-      const nota = esito.cambiati == null ? '' : esito.cambiati > 2 ? `  ⚠ cambiata nel ${esito.cambiati}% dei punti rispetto al riferimento` : `  uguale al riferimento (${esito.cambiati}%)`;
+      if(RIFERIMENTO){ mkdirSync(rif, { recursive:true }); writeFileSync(join(rif, s.nome + '.png'), Buffer.from(esito.mini.split(',')[1], 'base64')); }
+      const cambiata = !RIFERIMENTO && esito.cambiati != null && esito.cambiati > SOGLIA_SCHERMATE;
+      if(cambiata) guai.push(`schermata ${s.nome}: cambiata nel ${esito.cambiati}% dei punti rispetto a test/schermate/${s.nome}.png (soglia ${SOGLIA_SCHERMATE}%); se è voluto, node scripts/prova-avvio.mjs <indirizzo> --riferimento e committa le miniature`);
+      if(esito.cambiati == null && !RIFERIMENTO) console.log(`  · ${s.nome}: nessun riferimento in test/schermate/ (lo crea --riferimento)`);
+      const nota = esito.cambiati == null ? '' : cambiata ? `  ✗ cambiata nel ${esito.cambiati}% dei punti rispetto al riferimento` : `  come il riferimento (${esito.cambiati}% di punti diversi)`;
       console.log(`${esito.dev < 6 ? '✗' : '✓'} schermata ${s.nome}: luminanza ${esito.media}, deviazione ${esito.dev}${nota}`);
       righe.push(`<figure><img src="${s.nome}.png" alt="${s.nome}"><figcaption>${s.nome} · ${s.indirizzo.replace(/&/g, '&amp;')}${nota ? ' · ' + nota.trim() : ''}</figcaption></figure>`);
     }
@@ -260,11 +301,7 @@ try {
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px}img{width:100%;display:block;border-radius:6px}
 figure{margin:0}figcaption{margin-top:6px;color:#9aa69f;word-break:break-all}</style>
 <h1>Schermate di prova · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}</h1><main>${righe.join('\n')}</main></html>\n`);
-    if(RIFERIMENTO){
-      mkdirSync(rif, { recursive:true });
-      for(const f of readdirSync(cartella).filter(f => f.endsWith('.png'))) copyFileSync(join(cartella, f), join(rif, f));
-      console.log('  schermate salvate come riferimento in schermate/riferimento/');
-    }
+    if(RIFERIMENTO) console.log('  miniature di riferimento riscritte in test/schermate/: committale con la modifica');
   }
 
   // eccezioni non gestite durante tutto questo

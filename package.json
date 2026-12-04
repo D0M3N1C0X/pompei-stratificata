@@ -20,7 +20,9 @@
     "lint": "eslint .",
     "tipi": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "controlli": "npm run lint && npm run tipi && npm run test"
+    "controlli": "npm run lint && npm run tipi && npm run test",
+    "schermate": "node scripts/prova-avvio.mjs http://localhost:8000/ --schermate",
+    "riferimento": "node scripts/prova-avvio.mjs http://localhost:8000/ --schermate --riferimento"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -30,6 +32,7 @@
     "@capacitor/core": "8.5.2",
     "@capacitor/ios": "8.5.2",
     "@eslint/js": "^10.0.1",
+    "axe-core": "^4.14.1",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "typescript": "^7.0.2",
