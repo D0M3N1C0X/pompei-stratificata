@@ -36,7 +36,7 @@ export function cifre(s){
     .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, '$1 ; $3')
     .replace(/\b(\d{1,2}) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{4})\b/g, '$1 ; $2')
     .replace(ROMANI, (m, a, b, c, d) => ' ' + romano(a || b || c || d) + ' ');
-  return (s.match(/\d+(?:[.,   ]\d{3})*(?:[.,]\d+)?/g) || [])
+  return (s.match(/\d+(?:[.,\u00a0\u202f ]\d{3})*(?:[.,]\d+)?/g) || [])
     .map(x => x.replace(/\D/g, '').replace(/^0+(?=\d)/, ''));
 }
 

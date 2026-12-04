@@ -16,7 +16,11 @@
     "avvio": "node scripts/prova-avvio.mjs http://localhost:8000/",
     "luce": "node scripts/luce-cotta.mjs",
     "animali": "${BLENDER_PY:-python3} strumenti/blender/animali.py",
-    "materiali": "${BLENDER_PY:-python3} strumenti/blender/materiali.py"
+    "materiali": "${BLENDER_PY:-python3} strumenti/blender/materiali.py",
+    "lint": "eslint .",
+    "tipi": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "controlli": "npm run lint && npm run tipi && npm run test"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -25,7 +29,12 @@
     "@capacitor/cli": "8.5.2",
     "@capacitor/core": "8.5.2",
     "@capacitor/ios": "8.5.2",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "^7.0.2",
     "vite": "^7.3.6",
-    "vite-plugin-singlefile": "^2.3.3"
+    "vite-plugin-singlefile": "^2.3.3",
+    "vitest": "^5.1.2"
   }
 }

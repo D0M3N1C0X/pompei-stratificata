@@ -1,0 +1,25 @@
+{
+  "//": "Controllo dei tipi sui moduli JavaScript (npm run tipi). Si allarga un file alla volta: per i moduli che usano three.js servono i suoi tipi (@types/three), e si aggiungeranno con la divisione di app.js. collana/gesti.js è fuori per ora: le sue opzioni vanno documentate con JSDoc alla prossima versione della collana, insieme a Firenze.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": [
+      "es2022",
+      "dom"
+    ],
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/scene/stanze.js",
+    "src/scene/cammino.js",
+    "src/data/eruzione.js",
+    "src/collana/annunci.js",
+    "scripts/cifre.js"
+  ]
+}

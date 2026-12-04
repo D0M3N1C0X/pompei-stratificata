@@ -1,4 +1,4 @@
-import { DEC_MAX, DEC_INF, C3, C4, C5, BEACH_Y, LUOGHI } from './data/ercolano-places.js';
+import { C4, BEACH_Y, LUOGHI } from './data/ercolano-places.js';
 import { ANCORE, QUOTA, SCARP_H, deposito, caseAntiche, vie, cittaModerna, terreno79, percorsi, BOTTEGHE, botteghe79, costruisciFontane, percorsiInterniE } from './ercolano-pianta.js';
 import { createInhabitants } from './scene/inhabitants.js';
 import { POPULATIONS_ERCOLANO } from './data/populations.js';
@@ -51,6 +51,22 @@ export const ERCOLANO = (function(){
 
   const U = 4;                        // metri per unità
   const m = v => v / U;
+
+  /* Lo stato condiviso della scena, dichiarato prima di ogni funzione che
+     lo usa (ESLint, no-use-before-define: vedi eslint.config.js). */
+  let momento = 'oggi';                     // 79, 1738, 1958, oggi
+  let inGalleria = false;                   // sotto la città, nelle gallerie del teatro
+  let eruOre = null, eruSalvato = null;     // l'eruzione: l'ora e la scena di prima
+  const pos = { x:0, y:0, z:-6 };           // chi guarda
+  let yaw = 0, pitch = -0.05, vx = 0, vy = 0, vz = 0;
+  let volo = false, corsa = false;
+  let active = false, t0 = 0;               // la scena è aperta, e da quando
+  // Vista a raggi X: le cose sepolte si disegnano sopra tutto il resto
+  // (depthTest spento, renderOrder alto). Con il deposito a bande ovunque,
+  // altrimenti, si vedevano appena.
+  const M_SEPOLTO = new MeshBasicMaterial({
+    color: 0x9fe6cb, transparent:true, opacity:0.62, depthWrite:false, depthTest:false, side:DoubleSide
+  });
 
   const eScene = new Scene();
   eScene.background = new Color(0xa8b7c2);
@@ -121,29 +137,6 @@ export const ERCOLANO = (function(){
     materiali.push({ mm, tex });
     return mm;
   }
-  function textures(TEX, scale){
-    if(!TEX) return;
-    materiali.forEach(o => {
-      if(!o.tex || !TEX[o.tex]) return;
-      o.mm.map = TEX[o.tex];
-      // a misura vera, come a Pompei (scene/textures.js, mappaMondo)
-      const sc = scale && scale.SCALA_MONDO[o.tex];
-      if(sc) scale.mappaMondo(o.mm, sc);
-      // con le coordinate di mondo la texture deve ripetersi: quella del tufo
-      // di Pompei è fatta per una scatola sola e fuori stira il bordo
-      if(sc && o.mm.map.wrapS !== RepeatWrapping){
-        o.mm.map = o.mm.map.clone();
-        o.mm.map.wrapS = o.mm.map.wrapT = RepeatWrapping;
-        o.mm.map.needsUpdate = true;
-      }
-      if(o.tex === 'basoli' || o.tex === 'laterizio') o.mm.color.set(0xffffff);
-      o.mm.needsUpdate = true;
-    });
-    // la luce cotta dopo la mappatura di mondo, che sostituisce l'aggancio
-    // allo shader invece di aggiungersi (src/scene/luce.js lo concatena)
-    for(const m of [M.strada, M.marcia, M.terra, M.sabbia, M.erba]) LUCE.applica(m, false);
-    for(const m of [M.tufo, M.tufo2, M.mattone, M.colonna]) LUCE.applica(m, true);
-  }
   /* La luce cotta di Ercolano (strumenti/blender/luce_cotta.py, «npm run
      luce»): due cotture, il 79 con le case intere e oggi con le rovine e il
      fronte di scavo; il 1958 usa quella di oggi, il 1738, tutto sepolto,
@@ -170,6 +163,29 @@ export const ERCOLANO = (function(){
     sabbia:  mat(0xa89a80, 'tuffNoise'),
     erba:    mat(0x6f7d54, 'veg')
   };
+  function textures(TEX, scale){
+    if(!TEX) return;
+    materiali.forEach(o => {
+      if(!o.tex || !TEX[o.tex]) return;
+      o.mm.map = TEX[o.tex];
+      // a misura vera, come a Pompei (scene/textures.js, mappaMondo)
+      const sc = scale && scale.SCALA_MONDO[o.tex];
+      if(sc) scale.mappaMondo(o.mm, sc);
+      // con le coordinate di mondo la texture deve ripetersi: quella del tufo
+      // di Pompei è fatta per una scatola sola e fuori stira il bordo
+      if(sc && o.mm.map.wrapS !== RepeatWrapping){
+        o.mm.map = o.mm.map.clone();
+        o.mm.map.wrapS = o.mm.map.wrapT = RepeatWrapping;
+        o.mm.map.needsUpdate = true;
+      }
+      if(o.tex === 'basoli' || o.tex === 'laterizio') o.mm.color.set(0xffffff);
+      o.mm.needsUpdate = true;
+    });
+    // la luce cotta dopo la mappatura di mondo, che sostituisce l'aggancio
+    // allo shader invece di aggiungersi (src/scene/luce.js lo concatena)
+    for(const m of [M.strada, M.marcia, M.terra, M.sabbia, M.erba]) LUCE.applica(m, false);
+    for(const m of [M.tufo, M.tufo2, M.mattone, M.colonna]) LUCE.applica(m, true);
+  }
 
   /* ------------------------------------ geometria + griglia collisioni */
   const BOXG = new BoxGeometry(1,1,1);
@@ -373,12 +389,6 @@ export const ERCOLANO = (function(){
   // [posizione approssimata: la pianta del teatro non è in OSM]
   const TEATRO_X = ANCORE.teatro[0] + 3, TEATRO_Z = ANCORE.teatro[1] + 4;
   const sepolto = new Group(); eRoot.add(sepolto); sepolto.visible = false;
-  // Vista a raggi X: le cose sepolte si disegnano sopra tutto il resto
-  // (depthTest spento, renderOrder alto). Con il deposito a bande ovunque,
-  // altrimenti, si vedevano appena.
-  const M_SEPOLTO = new MeshBasicMaterial({
-    color: 0x9fe6cb, transparent:true, opacity:0.62, depthWrite:false, depthTest:false, side:DoubleSide
-  });
   {
     // (TEATRO_X è dichiarato appena sopra il gruppo)
     const ORCHESTRA_Y = -1.25;            // ~25 m sotto la strada moderna
@@ -489,7 +499,6 @@ export const ERCOLANO = (function(){
     if(r > RC || dz > 0) return r > RC ? TOP : Y0;
     return r <= RO ? Y0 : Y0 + Math.min(10, Math.ceil((r - RO)/PASSO)) * ALZ;
   }
-  let inGalleria = false;
   const salvato = {};
   function galleria(on){
     on = !!on && (momento === '1738' || momento === 'oggi');
@@ -576,8 +585,6 @@ export const ERCOLANO = (function(){
   }
 
   /* ------------------------------------------------- comandi in prima persona */
-  const pos = { x:0, y:0, z:-6 };
-  let yaw = 0, pitch = -0.05, vx = 0, vz = 0;
 
   /* In volo si esce dal vincolo del terreno e dei muri. Serve perché da
      terra Ercolano non si vede: si cammina in un cardo largo cinque metri
@@ -585,8 +592,6 @@ export const ERCOLANO = (function(){
      decumani, il fronte che li chiude a monte — non entra mai in quadro.
      A Pompei lo stesso problema è risolto da «Dall'alto»; qui quel bottone
      agiva sulla camera dell'altra scena e non faceva niente. */
-  let volo = false;
-  let vy = 0;
   const keys = new Set();
   let locked = false, touchLook = null, touchGo = 0;
   let host = null, cbs = {};
@@ -737,7 +742,6 @@ export const ERCOLANO = (function(){
   }
 
   /* ------------------------------------------------------------ ciclo */
-  let active = false, t0 = 0;
 
   function update(dt, elapsed){
     muovi(dt);
@@ -845,7 +849,6 @@ export const ERCOLANO = (function(){
   }
   function sepoltoAttivo(){ return sepoltoOn; }
 
-  let momento = 'oggi';
   function setMomento(mo){
     if(!MOMENTI.includes(mo)) mo = 'oggi';
     if(inGalleria && mo !== '1738' && mo !== 'oggi') galleria(false);
@@ -905,7 +908,6 @@ export const ERCOLANO = (function(){
   }
   function setGo(v){ touchGo = v; }
   // «Corri» sul tocco: vale per il percorso toccato
-  let corsa = false;
   function setCorsa(v){ corsa = !!v; }
   function apri(id){
     const h = hotspots.find(x => x.data.id === id);
@@ -965,7 +967,6 @@ export const ERCOLANO = (function(){
   }
   const ERU_CHIARO = new Color(0x8f8a7e), ERU_SCURO = new Color(0x15130f), ERU_CORR = new Color(0x5d574d);
   const eruCielo = new Color();
-  let eruOre = null, eruSalvato = null;
   function eruzione(ore){
     if(ore === null || ore === undefined){
       if(eruOre === null) return;
