@@ -50,6 +50,12 @@ jobs:
       - name: Ricontrolla dopo la ricostruzione
         run: npm run check
 
+      # il sito a più file in dist/, quello che pubblica pages.yml
+      - name: Controlla il sito
+        run: node scripts/check-sito.js
+
+      # Dal 4 dicembre 2026 la prova apre il sito a più file (dist/), quello
+      # che pubblica pages.yml.
       # Il 14 ottobre 2026 un errore d'avvio è passato tutti i controlli sui
       # file: questa prova apre davvero il simulatore in Chrome. Dal 6
       # novembre 2026 fa anche i comandi, le risorse, le sei lingue,
@@ -59,7 +65,7 @@ jobs:
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 2
-          node scripts/prova-avvio.mjs http://localhost:8000/
+          node scripts/prova-avvio.mjs http://localhost:8000/dist/
 
       # le schermate restano da guardare anche quando la prova fallisce
       - name: Schermate di prova

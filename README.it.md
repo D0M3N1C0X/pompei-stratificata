@@ -303,7 +303,8 @@ L'apparato completo, con i dati bibliografici verificati e le lacune dichiarate,
 ## Struttura
 
 ```
-index.html              il simulatore (autosufficiente: motore 3D, città, dati)
+index.html              il simulatore in un file solo (finché Pages pubblica la radice)
+dist/                   il sito a più file (npm run build): lo pubblica .github/workflows/pages.yml
 manifest.webmanifest    metadati per l'installazione come applicazione
 sw.js                   service worker: mette tutto in cache, poi funziona offline
 icon-*.png              icone dell'applicazione

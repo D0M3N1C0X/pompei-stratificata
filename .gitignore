@@ -18,3 +18,4 @@ strumenti/piante/fonti/
 # la geometria esportata per la luce cotta: la rifà npm run luce
 strumenti/blender/citta.json
 strumenti/blender/ercolano-*.json
+dist-singolo/

@@ -7,13 +7,13 @@
   "author": "Domenico Perroni",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/publish.js",
+    "build": "vite build --config vite.singlefile.config.js && node scripts/publish.js && vite build && node scripts/sito.js",
     "preview": "vite preview",
     "check": "node scripts/check-build.js",
     "app": "npm run build && node scripts/app-www.js && npx cap sync ios",
     "modelli": "~/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python strumenti/blender/palestra_piscina.py -- src/assets/modelli/palestra-piscina.glb && ~/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python strumenti/blender/ercolano_palestra_vasca.py -- src/assets/modelli/ercolano-palestra-vasca.glb",
     "figure": "~/Applications/Blender.app/Contents/MacOS/Blender -b --python strumenti/blender/figure_romane.py && ~/Applications/Blender.app/Contents/MacOS/Blender -b --python strumenti/blender/figure_oggi.py && ~/Applications/Blender.app/Contents/MacOS/Blender -b --python strumenti/blender/figure_borbonici.py && ~/Applications/Blender.app/Contents/MacOS/Blender -b --python strumenti/blender/figure_fasi.py",
-    "avvio": "node scripts/prova-avvio.mjs http://localhost:8000/",
+    "avvio": "node scripts/prova-avvio.mjs http://localhost:8000/dist/",
     "luce": "node scripts/luce-cotta.mjs",
     "animali": "${BLENDER_PY:-python3} strumenti/blender/animali.py",
     "materiali": "${BLENDER_PY:-python3} strumenti/blender/materiali.py",
@@ -21,8 +21,9 @@
     "tipi": "tsc -p tsconfig.json",
     "test": "vitest run",
     "controlli": "npm run lint && npm run tipi && npm run test",
-    "schermate": "node scripts/prova-avvio.mjs http://localhost:8000/ --schermate",
-    "riferimento": "node scripts/prova-avvio.mjs http://localhost:8000/ --schermate --riferimento"
+    "schermate": "node scripts/prova-avvio.mjs http://localhost:8000/dist/ --schermate",
+    "riferimento": "node scripts/prova-avvio.mjs http://localhost:8000/dist/ --schermate --riferimento",
+    "sito": "vite build && node scripts/sito.js"
   },
   "dependencies": {
     "three": "0.187.0"

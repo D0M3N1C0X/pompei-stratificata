@@ -1,6 +1,6 @@
 # L'applicazione per iPhone, iPad e Mac
 
-L'app è il simulatore stesso, lo stesso `index.html` servito da GitHub Pages,
+L'app è il simulatore stesso, lo stesso sito di `dist/` pubblicato su GitHub Pages,
 insieme ai due dossier e alle sei lingue, dentro un guscio nativo fatto con
 [Capacitor](https://capacitorjs.com). Il codice resta uno solo: una modifica
 a `src/` arriva al sito e all'app con la stessa build.
