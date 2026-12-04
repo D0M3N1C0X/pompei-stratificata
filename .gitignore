@@ -13,7 +13,7 @@ strumenti/piante/fonti/
 .claude/
 
 # le schermate della prova d'avvio: si rifanno con node scripts/prova-avvio.mjs
-schermate/
+/schermate/
 
 # la geometria esportata per la luce cotta: la rifà npm run luce
 strumenti/blender/citta.json
