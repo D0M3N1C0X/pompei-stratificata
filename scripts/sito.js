@@ -3,13 +3,9 @@
 
    1. copia i file statici che Vite non vede: manifest, icone, lingue
       (i18n/), dossier, informativa;
-   2. scrive dist/sw.js dal service worker della radice (sw.js), con due
-      cose cambiate: l'elenco ASSETS diventa TUTTI i file del sito, così
+   2. scrive dist/sw.js dal modello src/sw.js, con due cose cambiate: l'elenco ASSETS diventa TUTTI i file del sito, così
       l'app installata funziona senza rete come quando era un file solo, e
       il nome della cache prende un'impronta di tutti quei file.
-
-   Il sw.js della radice resta quello del file unico finché Pages pubblica
-   la radice (vedi vite.singlefile.config.js).
 */
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -40,13 +36,13 @@ const elenco = [...new Set([...pagine, ...file])];
 const impronta = createHash('sha256');
 for(const f of file) impronta.update(f).update(readFileSync(join(dist, f)));
 
-const sorgente = readFileSync(join(root, 'sw.js'), 'utf8');
+const sorgente = readFileSync(join(root, 'src/sw.js'), 'utf8');
 const a = sorgente.indexOf('const ASSETS = ['), b = sorgente.indexOf('];', a);
-if(a < 0 || b < 0) throw new Error('sw.js: elenco ASSETS non trovato');
+if(a < 0 || b < 0) throw new Error('src/sw.js: elenco ASSETS non trovato');
 let sw = sorgente.slice(0, a) +
   `// tutti i file del sito, scritto da scripts/sito.js: senza rete funziona tutto\nconst ASSETS = ${JSON.stringify(elenco, null, 2)}` +
   sorgente.slice(b + 1);
-sw = sw.replace(/const CACHE = 'dopo79-v(\d+)-[^']*';/, (_, v) => `const CACHE = 'dopo79-v${+v + 1}-${impronta.digest('hex').slice(0, 10)}';`);
+sw = sw.replace(/const CACHE = 'dopo79-v(\d+)-[^']*';/, (_, v) => `const CACHE = 'dopo79-v${v}-${impronta.digest('hex').slice(0, 10)}';`);
 if(!/const CACHE = 'dopo79-v\d+-[0-9a-f]{10}';/.test(sw)) throw new Error('sw.js: riga CACHE non trovata');
 writeFileSync(join(dist, 'sw.js'), sw);
 

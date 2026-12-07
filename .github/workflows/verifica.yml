@@ -30,24 +30,12 @@ jobs:
       - name: Lint, tipi e test
         run: npm run controlli
 
-      - name: Controlla il prodotto già versionato
-        run: npm run check
-
-      - name: Ricostruisci dai sorgenti
+      # Dal 7 dicembre 2026 il prodotto non è più versionato: si costruisce
+      # qui (dist/) e lo stesso lo pubblica pages.yml.
+      - name: Costruisci il sito
         run: npm run build
 
-      - name: Il prodotto versionato deve corrispondere ai sorgenti
-        run: |
-          if ! git diff --quiet -- index.html; then
-            echo "::error::index.html in radice non corrisponde a ciò che src/ produce."
-            echo "Hai modificato i sorgenti senza rilanciare la build."
-            echo "Rimedio: npm run build, poi committa anche index.html."
-            git diff --stat -- index.html
-            exit 1
-          fi
-          echo "index.html corrisponde ai sorgenti."
-
-      - name: Ricontrolla dopo la ricostruzione
+      - name: Controlla il prodotto
         run: npm run check
 
       # il sito a più file in dist/, quello che pubblica pages.yml

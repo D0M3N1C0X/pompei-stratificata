@@ -26,7 +26,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const radice = join(dirname(fileURLToPath(import.meta.url)), '..');
-const base = (process.argv[2] || 'http://localhost:8780/').replace(/\/?$/, '/');
+const base = (process.argv[2] || 'http://localhost:8780/dist/').replace(/\/?$/, '/');
 const solo = process.argv[3] || null;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ANGLE = process.env.CHROME_ANGLE || 'metal';
