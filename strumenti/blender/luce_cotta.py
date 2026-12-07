@@ -2,7 +2,7 @@
 La luce cotta del suolo: l'occlusione ambientale di strade, marciapiedi e
 terreno, calcolata da Cycles e messa in una texture vista dall'alto.
 
-    python strumenti/blender/luce_cotta.py citta.json src/assets/luce/ao-suolo.png [lato_px] [campioni]
+    python strumenti/blender/luce_cotta.py citta.json src/assets/luce/ao-suolo.webp [lato_px] [campioni]
 
 citta.json è la geometria della città come la costruisce il modello
 (pompei.geometria() con ?debug, vedi scripts/luce-cotta.mjs): blocchi e
@@ -15,7 +15,7 @@ nelle piazze resta chiaro. È luce, non un dato: non dice niente di più
 sulla città di quanto dica la geometria che già c'è.
 
 Gira con Blender (anche il modulo bpy di PyPI, senza interfaccia) e il
-motore Cycles sul processore. Scrive accanto alla PNG un JSON con l'estensione
+motore Cycles sul processore. Scrive accanto all'immagine un JSON con l'estensione
 del piano, che il modello usa per leggere la texture in coordinate di mondo.
 """
 import json
@@ -138,11 +138,27 @@ def main():
     bpy.ops.object.bake(type='AO', margin=2)
     print(f'cottura: {larghezza}×{altezza} px, {campioni} campioni, {len(blocchi)} blocchi, {len(tri) // 9} triangoli, {len(livelli)} livelli, {time.time() - t:.0f} s')
 
-    img.filepath_raw = uscita
-    img.file_format = 'PNG'
+    # WebP dal 7 dicembre 2026: la stessa occlusione pesa un quinto della PNG
+    # (885 → 184 kB per Pompei, scarto medio sotto un livello di grigio su 255).
+    # Blender scrive WebP dalla 3.4; con una versione più vecchia l'enum non
+    # c'è, e si scrive una PNG accanto, da convertire a mano.
     scena.render.image_settings.color_mode = 'BW'
-    img.save()
-    meta = uscita[:-4] + '.json'
+    if uscita.endswith('.webp'):
+        try:
+            scena.render.image_settings.file_format = 'WEBP'
+            scena.render.image_settings.quality = 90
+            img.save_render(filepath=uscita, scene=scena)
+        except TypeError:
+            uscita = uscita[:-5] + '.png'
+            print('questo Blender non scrive WebP: scrivo', uscita, '(convertila in .webp, qualità 90)')
+            img.filepath_raw = uscita
+            img.file_format = 'PNG'
+            img.save()
+    else:
+        img.filepath_raw = uscita
+        img.file_format = 'PNG'
+        img.save()
+    meta = uscita.rsplit('.', 1)[0] + '.json'
     json.dump({'x0': round(x0, 3), 'z0': round(z0, 3), 'x1': round(x1, 3), 'z1': round(z1, 3),
                'px': [larghezza, altezza], 'distanza_unita': DISTANZA, 'campioni': campioni},
               open(meta, 'w'), indent=1)

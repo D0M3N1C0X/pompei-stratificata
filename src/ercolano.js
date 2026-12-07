@@ -12,9 +12,9 @@ import { creaCielo } from './scene/cielo.js';
 import { creaLucerne } from './collana/lucerne.js';
 import { creaMare } from './scene/mare.js';
 import { creaPioggia } from './collana/pioggia.js';
-import aoOggiUrl from './assets/luce/ao-ercolano-oggi.png?url';
+import aoOggiUrl from './assets/luce/ao-ercolano-oggi.webp?url';
 import AO_OGGI from './assets/luce/ao-ercolano-oggi.json';
-import ao79Url from './assets/luce/ao-ercolano-79.png?url';
+import ao79Url from './assets/luce/ao-ercolano-79.webp?url';
 import AO_79 from './assets/luce/ao-ercolano-79.json';
 import {
   BoxGeometry,

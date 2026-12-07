@@ -57,7 +57,7 @@ import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import piscinaUrl from './assets/modelli/palestra-piscina.glb?url';
-import aoSuoloUrl from './assets/luce/ao-suolo.png?url';
+import aoSuoloUrl from './assets/luce/ao-suolo.webp?url';
 import AO_SUOLO from './assets/luce/ao-suolo.json';
 import { creaLuceCotta } from './scene/luce.js';
 import { creaCielo, creaMonti } from './scene/cielo.js';

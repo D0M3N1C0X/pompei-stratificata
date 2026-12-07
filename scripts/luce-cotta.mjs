@@ -11,7 +11,7 @@
    2. la scrive in strumenti/blender/citta.json (generato, non versionato);
    3. lancia strumenti/blender/luce_cotta.py con il Python che ha il modulo
       bpy di Blender (BLENDER_PY; di norma «python3»: pip install bpy), che
-      cuoce l'occlusione del suolo in src/assets/luce/ao-suolo.png e .json;
+      cuoce l'occlusione del suolo in src/assets/luce/ao-suolo.webp e .json;
    4. poi va rifatta la build, perché la texture entra nel file.
 
    Va rilanciata quando cambia la città: case, monumenti, tetti. Nel
@@ -69,13 +69,13 @@ try {
   writeFileSync(file, JSON.stringify(geo));
   console.log(`✓ geometria: ${geo.blocchi.length} blocchi, ${geo.tetti.length} pezzi di tetto → strumenti/blender/citta.json`);
   // Ercolano: due momenti, il 79 e oggi (il 1958 usa oggi, il 1738 niente)
-  const cotture = [[file, lato, campioni, 'src/assets/luce/ao-suolo.png']];
+  const cotture = [[file, lato, campioni, 'src/assets/luce/ao-suolo.webp']];
   for(const mo of ['oggi', '79']){
     const g = await valuta(`(() => { window.pompei.vista('ercolano'); return window.pompei.ercolano.geometria('${mo}'); })()`);
     const f = join(radice, `strumenti/blender/ercolano-${mo}.json`);
     writeFileSync(f, JSON.stringify(g));
     console.log(`✓ Ercolano ${mo}: ${g.triangoli.length / 9} triangoli, ${g.livelli.length} fasce di suolo`);
-    cotture.push([f, '1024', '64', `src/assets/luce/ao-ercolano-${mo}.png`]);
+    cotture.push([f, '1024', '64', `src/assets/luce/ao-ercolano-${mo}.webp`]);
   }
   ws.close(); try { chrome.kill('SIGKILL'); } catch(e){}
 

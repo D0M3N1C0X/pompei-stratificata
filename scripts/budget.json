@@ -1,41 +1,42 @@
 {
   "_come": "Chiamate di disegno e triangoli per vista, misurati da scripts/prova-avvio.mjs a 1280×720. La prova fallisce oltre il 25% in più: quando la scena si arricchisce apposta, si riscrive con node scripts/prova-avvio.mjs <indirizzo> --budget e si committa insieme alla modifica.",
+  "avvio_kb": 5430,
   "viste": {
     "fase 1": {
       "chiamate": 70,
-      "triangoli": 1047590
+      "triangoli": 1149074
     },
     "fase 2": {
-      "chiamate": 74,
-      "triangoli": 1184474
+      "chiamate": 73,
+      "triangoli": 1268328
     },
     "fase 3": {
-      "chiamate": 74,
-      "triangoli": 1067686
+      "chiamate": 65,
+      "triangoli": 1142208
     },
     "fase 4": {
-      "chiamate": 72,
-      "triangoli": 970150
+      "chiamate": 55,
+      "triangoli": 984080
     },
     "fase 5": {
-      "chiamate": 75,
-      "triangoli": 1017606
+      "chiamate": 55,
+      "triangoli": 1031498
     },
     "fase 6": {
-      "chiamate": 75,
-      "triangoli": 1025030
+      "chiamate": 55,
+      "triangoli": 1038904
     },
     "fase 7": {
-      "chiamate": 80,
-      "triangoli": 1041770
+      "chiamate": 57,
+      "triangoli": 1055588
     },
     "fase 8": {
-      "chiamate": 72,
-      "triangoli": 763290
+      "chiamate": 50,
+      "triangoli": 788358
     },
     "Ercolano": {
-      "chiamate": 62,
-      "triangoli": 167914
+      "chiamate": 64,
+      "triangoli": 177610
     },
     "confronto": {
       "chiamate": 67,
