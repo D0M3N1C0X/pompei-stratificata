@@ -20,7 +20,8 @@
    4. le risorse: per ogni fase quante chiamate di disegno e triangoli, e
       se dopo due giri completi la memoria grafica cresce (una perdita);
       chiamate e triangoli non devono superare di oltre il 25% i valori di
-      scripts/budget.json, che si aggiorna a mano quando la scena si
+      scripts/budget.json (e nemmeno i kB scaricati prima del primo
+      fotogramma, misurati al punto 1), che si aggiorna a mano quando la scena si
       arricchisce apposta (con --budget li riscrive questa prova);
    5. il giro di verifica nelle altre cinque lingue;
    6. l'impaginazione a sei misure di finestra, in italiano e in tedesco,
@@ -88,10 +89,12 @@ try {
   const pagina = (await (await fetch(`http://127.0.0.1:${PORTA}/json/list`)).json()).find(b => b.type === 'page');
   const ws = new WebSocket(pagina.webSocketDebuggerUrl);
   await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
-  let id = 0; const attese = new Map();
+  let id = 0, byteRete = 0; const attese = new Map();
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if(m.id && attese.has(m.id)){ attese.get(m.id)(m); attese.delete(m.id); }
+    // i byte scaricati dalla pagina (compressi, come viaggiano in rete)
+    if(m.method === 'Network.loadingFinished') byteRete += m.params.encodedDataLength || 0;
     if(m.method === 'Runtime.exceptionThrown'){
       const d = m.params.exceptionDetails;
       errori.push(fase + ': ' + (d.exception && d.exception.description || d.text || 'eccezione').split('\n')[0]);
@@ -143,9 +146,17 @@ try {
   await cmd('Page.enable');
   await misura(1280, 720, false);
 
-  // 1. l'avvio
+  // 1. l'avvio, a cache vuota: quanti byte scarica la pagina prima di essere
+  //    pronta (il primo fotogramma). Le figure arrivano dopo, e il service
+  //    worker mette in cache il resto del sito per conto suo: non contano qui.
+  await cmd('Network.enable');
+  await cmd('Network.setCacheDisabled', { cacheDisabled:true });
+  byteRete = 0;
   await apri('?debug');
-  console.log('✓ avvio');
+  const kbAvvio = Math.round(byteRete / 1024);
+  await cmd('Network.setCacheDisabled', { cacheDisabled:false });
+  await cmd('Network.disable');
+  console.log(`✓ avvio: ${kbAvvio} kB scaricati prima del primo fotogramma`);
 
   let giro = null;
   if(!SOLO_SCHERMATE){
@@ -197,6 +208,8 @@ try {
     console.log(`  ${oltre ? '✗' : '·'} ${v.nome.padEnd(10)} ${String(v.chiamate).padStart(5)} chiamate ${String(v.triangoli).padStart(9)} triangoli  ${String(v.ms).padStart(6)} ms/passo`);
     if(oltre && !RISCRIVI_BUDGET) guai.push(`risorse ${v.nome}: ${v.chiamate} chiamate e ${v.triangoli} triangoli, budget ${b.chiamate} e ${b.triangoli} (+25%): se è voluto, node scripts/prova-avvio.mjs --budget`);
   }
+  if(budget?.avvio_kb && kbAvvio > budget.avvio_kb * 1.25 && !RISCRIVI_BUDGET)
+    guai.push(`avvio: ${kbAvvio} kB prima del primo fotogramma, budget ${budget.avvio_kb} kB (+25%): se è voluto, node scripts/prova-avvio.mjs --budget`);
   const [m1, m3] = ris.memoria;
   if(m3.geometrie > m1.geometrie * 1.02 + 4 || m3.texture > m1.texture * 1.02 + 2)
     guai.push(`risorse: dopo due giri in più la memoria grafica cresce (geometrie ${m1.geometrie} → ${m3.geometrie}, texture ${m1.texture} → ${m3.texture})`);
@@ -205,6 +218,7 @@ try {
   if(RISCRIVI_BUDGET || !budget){
     writeFileSync(fileBudget, JSON.stringify({
       _come: 'Chiamate di disegno e triangoli per vista, misurati da scripts/prova-avvio.mjs a 1280×720. La prova fallisce oltre il 25% in più: quando la scena si arricchisce apposta, si riscrive con node scripts/prova-avvio.mjs <indirizzo> --budget e si committa insieme alla modifica.',
+      avvio_kb: kbAvvio,
       viste: Object.fromEntries(ris.viste.map(v => [v.nome, { chiamate:v.chiamate, triangoli:v.triangoli }]))
     }, null, 2) + '\n');
     console.log('  scripts/budget.json riscritto');
