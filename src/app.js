@@ -2172,6 +2172,7 @@ function disegnaClasse(){
   clEl('clNome').textContent = etichettaTappa(tp);
   const box = clEl('clDomande'); box.innerHTML = '';
   const titolo = document.createElement('span'); titolo.className = 'clPos'; titolo.textContent = t('ui.classe.domande');
+  box.appendChild(titolo);
   for(const id of tp.domande){
     const k = 'classe.domande.' + id;
     const d = document.createElement('div'); d.className = 'clDom';
