@@ -81,11 +81,14 @@ published.**
 
 ## Run it
 
-No dependencies and no build step; three.js is included in the file.
+The site is built with Vite into `dist/` and published to GitHub Pages by
+`.github/workflows/pages.yml`.
 
 ```bash
-python3 -m http.server 8000      # then open http://localhost:8000
-npm run check                    # the project's own checks
+npm ci
+npm run build                    # the site, in dist/
+python3 -m http.server 8000      # then open http://localhost:8000/dist/
+npm run controlli && npm run check   # lint, types, tests, product checks
 ```
 
 ## Licence

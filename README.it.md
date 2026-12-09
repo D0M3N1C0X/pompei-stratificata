@@ -303,10 +303,9 @@ L'apparato completo, con i dati bibliografici verificati e le lacune dichiarate,
 ## Struttura
 
 ```
-index.html              il simulatore in un file solo (finché Pages pubblica la radice)
-dist/                   il sito a più file (npm run build): lo pubblica .github/workflows/pages.yml
+dist/                   il sito (npm run build, non versionato): lo pubblica .github/workflows/pages.yml
 manifest.webmanifest    metadati per l'installazione come applicazione
-sw.js                   service worker: mette tutto in cache, poi funziona offline
+src/sw.js               il modello del service worker: scripts/sito.js ci scrive l'elenco dei file
 icon-*.png              icone dell'applicazione
 dossier/index.html      il dossier documentario (scritto a mano, niente build)
 dossier/en/index.html   lo stesso dossier in inglese
@@ -317,14 +316,17 @@ app/                    l'applicazione per iPhone, iPad e Mac (Capacitor) — ve
 capacitor.config.json   configurazione dell'applicazione
 ```
 
-Nessuna dipendenza da installare, nessun passaggio di compilazione. Il motore 3D
-(three.js) è incluso nel file. Per provare in locale:
+Il sito si costruisce con Vite in `dist/` e lo pubblica su GitHub Pages
+`.github/workflows/pages.yml`. Per provare in locale:
 
 ```bash
+npm ci
+npm run build
 python3 -m http.server 8000
 ```
 
-e apri `http://localhost:8000`. Il service worker richiede `https` o `localhost`:
+e apri `http://localhost:8000/dist/`. Prima di una PR: `npm run controlli`
+(lint, tipi, test) e `npm run check`. Il service worker richiede `https` o `localhost`:
 da `file://` l'app funziona, ma non si installa.
 
 ## Licenza
@@ -332,7 +334,7 @@ da `file://` l'app funziona, ma non si installa.
 - **Codice**: MIT — vedi [LICENSE](LICENSE)
 - **Testi, dossier e contenuti documentari**: CC BY 4.0 — vedi
   [LICENSE-CONTENUTI.md](LICENSE-CONTENUTI.md)
-- **three.js**, incluso in `index.html`: MIT, dei suoi autori — vedi
+- **three.js**, incluso nel codice del sito: MIT, dei suoi autori — vedi
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 - **Figure** (MakeHuman, CC0) e **movimenti** (CMU Motion Capture Database):
   vedi [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)

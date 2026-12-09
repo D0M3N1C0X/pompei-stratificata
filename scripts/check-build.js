@@ -8,8 +8,7 @@
 
    Esce con codice 1 al primo fallimento, così l'azione GitHub si ferma.
 */
-import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { scarto } from './cifre.js';
@@ -25,13 +24,20 @@ function esigi(condizione, descrizione, dettaglio){
   else errori.push(dettaglio ? `${descrizione} — ${dettaglio}` : descrizione);
 }
 
-// ── il prodotto esiste e ha una taglia plausibile
-esigi(existsSync(join(root, 'index.html')), 'index.html esiste');
-if(!existsSync(join(root, 'index.html'))){ stampa(); process.exit(1); }
+// ── il prodotto esiste e ha una taglia plausibile. Dal 7 dicembre 2026 il
+//    prodotto è il sito in dist/ (npm run build): la pagina e il codice, che
+//    sta in dist/assets/index-<impronta>.js; prima era un solo index.html in
+//    radice, versionato. I controlli qui sotto guardano pagina e codice
+//    insieme; scripts/check-sito.js guarda come è fatto il sito.
+esigi(existsSync(join(root, 'dist/index.html')), 'dist/index.html esiste (npm run build)');
+if(!existsSync(join(root, 'dist/index.html'))){ stampa(); process.exit(1); }
 
-const index = read('index.html');
-const kb = statSync(join(root, 'index.html')).size / 1024;
-esigi(kb > 300, 'index.html ha una taglia plausibile', `${kb.toFixed(0)} kB, atteso oltre 300`);
+const pagina = read('dist/index.html');
+const codice = readdirSync(join(root, 'dist/assets')).filter(f => f.endsWith('.js'))
+  .map(f => read('dist/assets/' + f)).join('\n');
+const index = pagina + '\n' + codice;
+const kb = Buffer.byteLength(index) / 1024;
+esigi(kb > 300, 'pagina e codice hanno una taglia plausibile', `${kb.toFixed(0)} kB, atteso oltre 300`);
 
 // ── è il simulatore, non qualcos'altro
 esigi(/WebGLRenderer/.test(index), 'index.html contiene il motore 3D');
@@ -39,12 +45,12 @@ esigi(/id="btnStart"/.test(index), 'index.html contiene la scheda d\'ingresso');
 esigi(/id="app"/.test(index), 'index.html contiene il contenitore della scena');
 
 // ── non è il dossier travestito da simulatore
-const titolo = (index.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+const titolo = (pagina.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
 esigi(!/dossier/i.test(titolo), 'il titolo non è quello del dossier', `trovato «${titolo}»`);
-esigi((index.match(/<title>/g) || []).length === 1, 'c\'è un solo <title>');
+esigi((pagina.match(/<title>/g) || []).length === 1, 'c\'è un solo <title>');
 
 if(existsSync(join(root, 'dossier/index.html'))){
-  esigi(read('dossier/index.html') !== index,
+  esigi(read('dossier/index.html') !== pagina,
         'index.html e dossier/index.html sono file diversi',
         'sono identici: il simulatore è stato sovrascritto');
 }
@@ -62,7 +68,7 @@ const major = JSON.parse(read('package.json')).version.split('.')[0];
 esigi(index.includes(`v${major} · due città`), `la testata dichiara v${major}`);
 // la scheda d'ingresso non dichiara più la versione (22/10/2026): è una porta
 // con tre scelte, non un frontespizio; la versione resta nella testata
-esigi(read('sw.js').includes(`dopo79-v${major}`), `la cache del service worker dichiara v${major}`);
+esigi(read('dist/sw.js').includes(`dopo79-v${major}`), `la cache del service worker dichiara v${major}`);
 
 // ── senza il collegamento al manifest l'applicazione non si installa, e il
 //    README dichiara da sempre che si installa. È il tipo di difetto che non
@@ -165,22 +171,10 @@ if(existsSync(join(root, 'dossier/en/index.html'))){
         `${guai.length} blocchi diversi: ${guai.slice(0, 3).join('; ')}`);
 }
 
-// ── il nome della cache porta l'impronta di ciò che è pubblicato: se non
-//    corrisponde, publish.js non è stato rieseguito dopo l'ultima modifica e
-//    le app già installate terrebbero i testi vecchi (successo fino all'8
-//    ottobre 2026). E le lingue devono andare in rete per prime.
-{
-  const h = createHash('sha256');
-  h.update(readFileSync(join(root, 'index.html')));
-  for(const f of readdirSync(join(root, 'i18n')).filter(f => f.endsWith('.json')).sort())
-    h.update(readFileSync(join(root, 'i18n', f)));
-  const atteso = h.digest('hex').slice(0, 10);
-  esigi(read('sw.js').includes(`-${atteso}'`),
-        'la cache del service worker porta l\'impronta della pagina e delle lingue',
-        `atteso …-${atteso}: rilanciare npm run build`);
-  esigi(/json\|webmanifest/.test(read('sw.js')),
-        'il service worker chiede alla rete per prime le lingue e il manifest');
-}
+// ── le lingue e il manifest vanno in rete per primi (l'impronta del nome
+//    della cache la scrive scripts/sito.js, e la controlla check-sito.js)
+esigi(/json\|webmanifest/.test(read('dist/sw.js')),
+      'il service worker chiede alla rete per prime le lingue e il manifest');
 
 // ── i testi per lo store stanno nei limiti di App Store Connect: un campo
 //    troppo lungo lo scopriremmo solo al caricamento
@@ -196,7 +190,7 @@ if(existsSync(join(root, 'store/testi.json'))){
 
 // ── il service worker deve conoscere le lingue, o offline si rompe lì
 for(const cod of LINGUE_PRONTE)
-  esigi(read('sw.js').includes(`./i18n/${cod}.json`),
+  esigi(read('dist/sw.js').includes(`./i18n/${cod}.json`),
         `il service worker mette in cache i18n/${cod}.json`);
 
 // ── il dossier inglese: esiste, è in inglese, e il simulatore ci porta
@@ -204,8 +198,8 @@ for(const cod of LINGUE_PRONTE)
 if(existsSync(join(root, 'dossier/en/index.html'))){
   const en = read('dossier/en/index.html');
   esigi(/<html lang="en">/.test(en), 'dossier/en/index.html dichiara lang="en"');
-  esigi(en !== index, 'dossier/en/index.html non è il simulatore');
-  esigi(read('sw.js').includes('./dossier/en/index.html'),
+  esigi(en !== pagina, 'dossier/en/index.html non è il simulatore');
+  esigi(read('dist/sw.js').includes('./dossier/en/index.html'),
         'il service worker mette in cache il dossier inglese');
   for(const cod of LINGUE_PRONTE){
     let tr = {};

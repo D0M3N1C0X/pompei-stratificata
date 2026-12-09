@@ -1,9 +1,7 @@
 name: Pubblica il sito
 
-# Il sito a più file (dist/, vedi vite.config.js) su GitHub Pages.
-# Funziona quando in Settings → Pages la fonte è «GitHub Actions»; finché è
-# «Deploy from a branch» Pages pubblica ancora l'index.html in radice, e
-# l'ultimo passo di questo flusso fallisce senza toccare il sito.
+# Il sito a più file (dist/, vedi vite.config.js) su GitHub Pages, la cui
+# fonte è «GitHub Actions» (Settings → Pages) dal 4 dicembre 2026.
 
 on:
   push:
@@ -30,7 +28,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run sito
+      - run: npm run build
       - run: node scripts/check-sito.js
       - uses: actions/upload-pages-artifact@v4
         with:

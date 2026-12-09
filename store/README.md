@@ -86,6 +86,8 @@ npm run build
 python3 -m http.server 8780
 ```
 
+(il sito sta in `dist/`: lo script apre `http://localhost:8780/dist/`)
+
 ```bash
 node scripts/scatti-store.mjs
 ```
@@ -94,7 +96,7 @@ Lo script apre il simulatore in un Chrome senza finestra, una scena alla
 volta, e scrive in `store/immagini` 72 JPEG: 6 scene × 6 lingue × 2 formati,
 in circa sette minuti. Di ogni scena fa una sola foto e ci scrive sopra le sei
 didascalie, quindi tutte le lingue mostrano lo stesso istante. Per rifarne una
-sola: `node scripts/scatti-store.mjs http://localhost:8780/ 02-persone`.
+sola: `node scripts/scatti-store.mjs http://localhost:8780/dist/ 02-persone`.
 
 Nelle foto non ci sono i coni verdi dei luoghi né le etichette: in
 un'immagine ferma sembrerebbero difetti. Le inquadrature, l'ora del giorno e
@@ -111,7 +113,7 @@ la colora). `npm run check` controlla che ci siano tutte e tre.
 ## Senza rete
 
 L'app non scarica niente: il simulatore, le texture, i suoni e le lingue
-sono dentro `index.html` e `i18n/`, e il dossier è nel pacchetto.
+sono i file del sito in `dist/` (pagina, codice, figure, texture, `i18n/`), e il dossier è nel pacchetto.
 `npm run check` lo verifica a ogni build (nessuno script, foglio di stile,
 immagine o `fetch` con un indirizzo esterno). Vale anche per la risposta
 «Nessun dato raccolto» qui sopra.

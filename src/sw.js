@@ -1,4 +1,7 @@
-// Pompei Stratificata — service worker
+// Pompei Stratificata — service worker (modello)
+//
+// Questo è il modello: scripts/sito.js lo copia in dist/sw.js con l'elenco
+// di tutti i file del sito e il nome della cache con la loro impronta.
 //
 // Due strategie, non una.
 //
@@ -15,7 +18,7 @@
 // la pagina nuova con i testi vecchi. Adesso il nome lo scrive
 // scripts/publish.js a ogni pubblicazione, con un'impronta di index.html e
 // delle lingue: non c'è più niente da ricordare.
-const CACHE = 'dopo79-v8-36189e1bd8';
+const CACHE = 'dopo79-v8-modello';   // scripts/sito.js ci scrive l'impronta del sito
 
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',

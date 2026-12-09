@@ -7,7 +7,7 @@
   "author": "Domenico Perroni",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --config vite.singlefile.config.js && node scripts/publish.js && vite build && node scripts/sito.js",
+    "build": "vite build && node scripts/sito.js",
     "preview": "vite preview",
     "check": "node scripts/check-build.js",
     "app": "npm run build && node scripts/app-www.js && npx cap sync ios",
@@ -22,8 +22,7 @@
     "test": "vitest run",
     "controlli": "npm run lint && npm run tipi && npm run test",
     "schermate": "node scripts/prova-avvio.mjs http://localhost:8000/dist/ --schermate",
-    "riferimento": "node scripts/prova-avvio.mjs http://localhost:8000/dist/ --schermate --riferimento",
-    "sito": "vite build && node scripts/sito.js"
+    "riferimento": "node scripts/prova-avvio.mjs http://localhost:8000/dist/ --schermate --riferimento"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -38,7 +37,6 @@
     "globals": "^17.15.0",
     "typescript": "^7.0.2",
     "vite": "^7.3.6",
-    "vite-plugin-singlefile": "^2.3.3",
     "vitest": "^5.1.2"
   }
 }
