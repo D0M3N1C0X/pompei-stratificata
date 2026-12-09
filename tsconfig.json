@@ -20,6 +20,7 @@
     "src/scene/cammino.js",
     "src/data/eruzione.js",
     "src/collana/annunci.js",
-    "scripts/cifre.js"
+    "scripts/cifre.js",
+    "src/sistemi/qualita.js"
   ]
 }

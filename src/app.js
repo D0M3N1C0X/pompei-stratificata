@@ -68,6 +68,7 @@ import { creaGesti } from './collana/gesti.js';
 import { creaInvecchia } from './collana/invecchia.js';
 import { installaFoschiaAltezza } from './collana/foschia.js';
 import { creaCipressi } from './scene/alberi.js';
+import { creaQualita } from './sistemi/qualita.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -2965,39 +2966,28 @@ function pollGamepad(dt){
   padPrev = pressed;
 }
 
-/* -------------------------------------------------------------- qualità */
-const QUALITY = [
-  { id:'alta',       label:t('ui.qualita.alta'), shadow:4096, dpr:2,   parts:1.0,  fogFar:980, shadows:true,
-    rs:1.15, ao:0.34, sharp:0.26, vig:0.13 },
-  { id:'bilanciata', label:t('ui.qualita.bilanciata'), shadow:2048, dpr:1.6, parts:0.55, fogFar:820, shadows:true,
-    rs:1.00, ao:0.26, sharp:0.20, vig:0.11 },
-  { id:'batteria',   label:t('ui.qualita.batteria'), shadow:1024, dpr:1,   parts:0.20, fogFar:660, shadows:false,
-    rs:0.85, ao:0.00, sharp:0.14, vig:0.09 }
-];
-let renderScale = 1, renderScaleTarget = 1;
-let qIndex = 0;
-function applyQuality(i){
-  qIndex = (i + QUALITY.length) % QUALITY.length;
-  const q = QUALITY[qIndex];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = q.shadows;
-  sun.shadow.mapSize.set(q.shadow, q.shadow);
-  if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; }
-  shadowCasters.forEach(m => { m.castShadow = q.shadows; m.material.needsUpdate = true; });
-  scene.fog.far = q.fogFar;
-  shadowsOn = q.shadows;
-  setParticleDensity(q.parts);
-  inhabitants.setDensity(q.parts);
-  renderScaleTarget = q.rs;
-  renderScale = q.rs;
-  POST.setQuality(q.ao, q.sharp, q.vig);
-  POST.setSize(renderer, innerWidth, innerHeight, renderScale);
-  const b = document.getElementById('btnQuality');
-  b.textContent = q.label;
-  b.classList.toggle('on', qIndex !== 0);
-}
-document.getElementById('btnQuality').addEventListener('click', () => applyQuality(qIndex + 1));
+/* -------------------------------------------------------------- qualità
+   I livelli e la risoluzione dinamica stanno in src/sistemi/qualita.js;
+   qui che cosa vuol dire un livello per questa scena. */
+const QUAL = creaQualita({
+  applica(q, i){
+    renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = q.shadows;
+    sun.shadow.mapSize.set(q.shadow, q.shadow);
+    if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; }
+    shadowCasters.forEach(m => { m.castShadow = q.shadows; m.material.needsUpdate = true; });
+    scene.fog.far = q.fogFar;
+    setParticleDensity(q.parts);
+    inhabitants.setDensity(q.parts);
+    POST.setQuality(q.ao, q.sharp, q.vig);
+    const b = document.getElementById('btnQuality');
+    b.textContent = t('ui.qualita.' + q.id);
+    b.classList.toggle('on', i !== 0);
+  },
+  scala: s => POST.setSize(renderer, innerWidth, innerHeight, s)
+});
+document.getElementById('btnQuality').addEventListener('click', () => QUAL.imposta(QUAL.indice + 1));
 
 /* La resa cinema (src/scene/cinema.js): la catena di Firenze 1216, GTAO,
    SMAA e OutputPass. Spenta di serie, la ricorda il browser. */
@@ -3302,34 +3292,8 @@ const fwd = new Vector3(), right = new Vector3(), up = new Vector3(0,1,0);
 const compassSvg = document.querySelector('#compass svg');
 let sunTimer = 0;
 
-/* Risoluzione dinamica. Prima c'era un solo gradino: se i primi 2,5 secondi
-   andavano male scendeva di livello e non risaliva più. Ora la scala di resa
-   si muove di continuo fra il minimo e il valore del livello, e solo se
-   nemmeno al minimo si tiene il passo si scende di livello. Il risultato è
-   che il movimento resta fluido invece di scattare quando la scena si
-   complica — per esempio quando la caduta dei lapilli riempie lo schermo. */
+// telefono o tablet: la batteria (vedi tick) e i comandi touch
 const isMobile = isTouch || /iPhone|iPad|Android/i.test(navigator.userAgent);
-let frames = 0, acc = 0, settle = 0;
-function autoQuality(dt){
-  // a 30 fotogrammi voluti la misura direbbe «lento»: si ricomincia a contare
-  if(limitato){ frames = 0; acc = 0; return; }
-  frames++; acc += dt;
-  if(acc < 0.9) return;
-  const fps = frames/acc;
-  frames = 0; acc = 0;
-  const floor = Math.min(0.68, renderScaleTarget);
-  let sc = renderScale;
-  if(fps < 46)      sc -= 0.09;
-  else if(fps > 57) sc += 0.045;
-  sc = Math.max(floor, Math.min(renderScaleTarget, sc));
-  if(Math.abs(sc - renderScale) > 0.004){
-    renderScale = sc;
-    POST.setSize(renderer, innerWidth, innerHeight, renderScale);
-  }
-  if(fps < 34 && renderScale <= floor + 0.006){
-    if(++settle >= 2 && qIndex < QUALITY.length - 1){ settle = 0; applyQuality(qIndex + 1); }
-  } else settle = 0;
-}
 
 // dtFisso esiste solo per ?debug: fa avanzare la scena a passi uguali senza
 // aspettare i fotogrammi del browser (un Chrome senza schermo non ne disegna)
@@ -3348,7 +3312,7 @@ for(const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
   addEventListener(ev, () => { ultimoGesto = performance.now(); }, { passive:true });
 function tick(){
   requestAnimationFrame(tick);
-  limitato = isMobile && dtFisso === null && (QUALITY[qIndex].id === 'batteria' ||
+  limitato = isMobile && dtFisso === null && (QUAL.livello.id === 'batteria' ||
     (performance.now() - ultimoGesto > 6000 && !ercOn && !compareOn && !flight && !percorso && !presenting && !eru.on &&
      vel.lengthSq() < 1e-4 && Math.abs(yawT - yaw) < 1e-3 && stick.x === 0 && stick.y === 0));
   if(limitato){ saltaFotogramma = !saltaFotogramma; if(saltaFotogramma) return; }
@@ -3371,7 +3335,7 @@ function passo(){
   // a passi fissi (le foto per lo store, le prove) i fotogrammi non sono
   // veri: la qualità automatica vi leggeva 30 al secondo e abbassava la
   // risoluzione a metà scatto
-  if(dtFisso === null) autoQuality(dt);
+  if(dtFisso === null) QUAL.misura(dt, limitato);
   pollGamepad(dt);
 
   if(eru.on){
@@ -3643,7 +3607,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  POST.setSize(renderer, innerWidth, innerHeight, renderScale);
+  POST.setSize(renderer, innerWidth, innerHeight, QUAL.scala);
 });
 
 /* --------------------------------------------------- collegamenti diretti
@@ -3933,7 +3897,7 @@ document.getElementById('pLink').addEventListener('click', async () => {
 setPad(isTouch);
 // Il profilo massimo è il punto di partenza anche sui telefoni di riferimento;
 // la risoluzione dinamica e i gradini inferiori restano la rete di sicurezza.
-applyQuality(0);
+QUAL.imposta(0);
 setClockUI(!isMobile);
 document.getElementById('clockSlider').value = ORA_INGRESSO * 60;
 updateSun();
