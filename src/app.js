@@ -69,6 +69,7 @@ import { creaInvecchia } from './collana/invecchia.js';
 import { installaFoschiaAltezza } from './collana/foschia.js';
 import { creaCipressi } from './scene/alberi.js';
 import { creaQualita } from './sistemi/qualita.js';
+import { creaComandi } from './sistemi/comandi.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -2365,7 +2366,6 @@ document.getElementById('pClose').addEventListener('click', closePanel);
 
 /* --------------------------------------------------------- navigazione */
 
-const keys = new Set();
 let yaw = 1.57, pitch = 0.0;         // valori applicati
 let yawT = 1.57, pitchT = 0.0;       // valori bersaglio: lo sguardo li insegue
 let locked = false, flight = null;
@@ -2374,8 +2374,17 @@ const EYE = 0.45;                    // 1,8 m
 const RADIUS = 0.15;                  // 60 cm; sopra il piano vicino della camera (0,12)
 const vel = new Vector3();           // velocità con inerzia
 let bobPhase = 0, bobAmt = 0, footstepTimer = 0;
-const stick = { x:0, y:0 };          // levetta touch, in [-1,1]
-let touchRun = false;
+/* Tastiera, levetta touch e joypad in un sistema solo (src/sistemi/comandi.js):
+   ogni fotogramma passo() ne legge l'intenzione. */
+const COMANDI = creaComandi({
+  joypad: () => navigator.getGamepads ? navigator.getGamepads() : [],
+  primoJoypad(gp){
+    const b = document.getElementById('btnPad');
+    b.textContent = t('ui.joypad.acceso');
+    b.title = t('ui.joypad.collegato') + gp.id;
+    setPad(true);
+  }
+});
 function setLook(y, p){ yaw = yawT = y; pitch = pitchT = p; }
 
 function findSpawn(x0, z0){
@@ -2440,14 +2449,10 @@ addEventListener('keydown', e => {
   if(e.code === 'KeyF'){ setFly(!flyMode); return; }
   if(e.code === 'KeyL'){ toggleLabels(); return; }
   if(e.key >= '1' && e.key <= '8'){ applyEpoch(+e.key - 1); return; }
-  if(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft',
-      'ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
-    keys.add(e.code);
-    if(e.code === 'Space') e.preventDefault();
-  }
+  if(COMANDI.premi(e.code) && e.code === 'Space') e.preventDefault();
 });
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
+addEventListener('keyup', e => COMANDI.lascia(e.code));
+addEventListener('blur', () => COMANDI.svuota());
 
 const cv = renderer.domElement;
 cv.addEventListener('click', ev => {
@@ -2516,11 +2521,10 @@ function stickSet(dx, dy){
   const k = d > STICK_R ? STICK_R/d : 1;
   const nx = dx*k, ny = dy*k;
   stickKnob.style.transform = `translate(${nx}px, ${ny}px)`;
-  stick.x = nx/STICK_R;
-  stick.y = -ny/STICK_R;
+  COMANDI.impostaLevetta(nx/STICK_R, -ny/STICK_R);
 }
 function stickReset(){
-  stickId = null; stick.x = 0; stick.y = 0;
+  stickId = null; COMANDI.impostaLevetta(0, 0);
   stickKnob.style.transform = 'translate(0,0)';
   stickEl.classList.remove('active');
 }
@@ -2543,9 +2547,9 @@ stickEl.addEventListener('pointermove', e => {
 
 const runBtn = document.getElementById('btnRun');
 runBtn.addEventListener('click', () => {
-  touchRun = !touchRun;
-  runBtn.classList.toggle('on', touchRun);
-  ERCOLANO.setCorsa(touchRun);
+  COMANDI.corsaTouch = !COMANDI.corsaTouch;
+  runBtn.classList.toggle('on', COMANDI.corsaTouch);
+  ERCOLANO.setCorsa(COMANDI.corsaTouch);
 });
 
 const raycaster = new Raycaster();
@@ -2937,34 +2941,13 @@ function setPad(on){
 }
 document.getElementById('btnPad').addEventListener('click', () => setPad(!padOn));
 
-// joypad fisico: levetta sinistra muove, destra guarda, dorsali cambiano fase
-let padPrev = [], gamepadSeen = false;
-function pollGamepad(dt){
-  if(!navigator.getGamepads) return;
-  let gp = null;
-  const list = navigator.getGamepads();
-  for(let i=0;i<list.length;i++) if(list[i] && list[i].connected){ gp = list[i]; break; }
-  if(!gp) return;
-  if(!gamepadSeen){
-    gamepadSeen = true;
-    const b = document.getElementById('btnPad');
-    b.textContent = t('ui.joypad.acceso');
-    b.title = t('ui.joypad.collegato') + gp.id;
-    setPad(true);
-  }
-  const dz = v => Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v)*0.15) / 0.85;
-  stick.x += dz(gp.axes[0] || 0);
-  stick.y += -dz(gp.axes[1] || 0);
-  yawT   -= dz(gp.axes[2] || 0) * dt * 2.6;
-  pitchT -= dz(gp.axes[3] || 0) * dt * 2.0;
-  pitchT = Math.max(-1.35, Math.min(1.15, pitchT));
-  const pressed = gp.buttons.map(b => b.pressed);
-  if(pressed[6] || pressed[7]) touchRun = true;
-  if(pressed[4] && !padPrev[4]) applyEpoch(Math.max(0, epoch - 1));
-  if(pressed[5] && !padPrev[5]) applyEpoch(Math.min(EPOCHS.length - 1, epoch + 1));
-  if(pressed[0] && !padPrev[0]) pickHotspot({ clientX: innerWidth/2, clientY: innerHeight/2 });
-  if(pressed[3] && !padPrev[3]) toggleSection();
-  padPrev = pressed;
+// joypad fisico (src/sistemi/comandi.js): levetta sinistra muove, destra
+// guarda, dorsali cambiano fase, A apre la scheda al centro, Y la sezione
+function eseguiAzione(nome){
+  if(nome === 'fasePrecedente') applyEpoch(Math.max(0, epoch - 1));
+  else if(nome === 'faseSuccessiva') applyEpoch(Math.min(EPOCHS.length - 1, epoch + 1));
+  else if(nome === 'apri') pickHotspot({ clientX: innerWidth/2, clientY: innerHeight/2 });
+  else if(nome === 'sezione') toggleSection();
 }
 
 /* -------------------------------------------------------------- qualità
@@ -3315,7 +3298,7 @@ function tick(){
   requestAnimationFrame(tick);
   limitato = isMobile && dtFisso === null && (QUAL.livello.id === 'batteria' ||
     (performance.now() - ultimoGesto > 6000 && !ercOn && !compareOn && !flight && !percorso && !presenting && !eru.on &&
-     vel.lengthSq() < 1e-4 && Math.abs(yawT - yaw) < 1e-3 && stick.x === 0 && stick.y === 0));
+     vel.lengthSq() < 1e-4 && Math.abs(yawT - yaw) < 1e-3 && COMANDI.fermo()));
   if(limitato){ saltaFotogramma = !saltaFotogramma; if(saltaFotogramma) return; }
   passo();
 }
@@ -3337,7 +3320,10 @@ function passo(){
   // veri: la qualità automatica vi leggeva 30 al secondo e abbassava la
   // risoluzione a metà scatto
   if(dtFisso === null) QUAL.misura(dt, limitato);
-  pollGamepad(dt);
+  const intento = COMANDI.leggi(dt);
+  yawT += intento.gira;
+  pitchT = Math.max(-1.35, Math.min(1.15, pitchT + intento.guardaSu));
+  for(const a of intento.azioni) eseguiAzione(a);
 
   if(eru.on){
     if(eru.sosta > 0) eru.sosta -= dt; else aggiornaEruzione(dt);
@@ -3401,17 +3387,13 @@ function passo(){
       if(!flyMode && !sectionOn){ player.x = camera.position.x; player.z = camera.position.z; }
     }
   } else if(!sectionOn){
-    const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchRun;
+    const sprint = intento.corsa;
     fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     right.set(Math.cos(yaw), 0, -Math.sin(yaw));
 
-    // input unificato: tastiera + levetta touch, in [-1,1]
-    let ix = (keys.has('KeyD')||keys.has('ArrowRight') ? 1 : 0)
-           - (keys.has('KeyA')||keys.has('ArrowLeft')  ? 1 : 0) + stick.x;
-    let iz = (keys.has('KeyW')||keys.has('ArrowUp')    ? 1 : 0)
-           - (keys.has('KeyS')||keys.has('ArrowDown')  ? 1 : 0) + stick.y;
+    // tastiera, levetta touch e joypad insieme, in [-1,1] (src/sistemi/comandi.js)
+    const ix = intento.x, iz = intento.z;
     const mag = Math.hypot(ix, iz);
-    if(mag > 1){ ix /= mag; iz /= mag; }
 
     const target = new Vector3(
       right.x*ix + fwd.x*iz, 0, right.z*ix + fwd.z*iz
@@ -3443,8 +3425,7 @@ function passo(){
 
     if(flyMode){
       let vy = 0;
-      if(keys.has('Space'))       vy += maxSpeed;
-      if(keys.has('ControlLeft')) vy -= maxSpeed;
+      vy += intento.sali * maxSpeed;
       target.y = vy;
     }
 
