@@ -21,6 +21,7 @@
     "src/data/eruzione.js",
     "src/collana/annunci.js",
     "scripts/cifre.js",
-    "src/sistemi/qualita.js"
+    "src/sistemi/qualita.js",
+    "src/sistemi/comandi.js"
   ]
 }
