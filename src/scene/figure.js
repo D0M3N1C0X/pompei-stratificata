@@ -12,7 +12,7 @@ import {
   RGBAFormat,
   Vector3
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { caricatoreGLTF } from './caricatore.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import ROMANE from '../assets/figure/romane.json';
 import OGGI from '../assets/figure/oggi.json';
@@ -67,7 +67,7 @@ const LARGO = 1024;      // larghezza delle texture dei vertici
 export const ORA = { value:0 };   // il tempo, condiviso da tutti i materiali
 
 export async function caricaFigure(){
-  const loader = new GLTFLoader();
+  const loader = caricatoreGLTF();
   const mov = await loader.loadAsync(movimentiUrl);
   const clip = Object.fromEntries(mov.animations.map(c => [c.name, c]));
   const anche0 = altezzaAnche(mov.scene);
@@ -92,7 +92,7 @@ export async function caricaFigure(){
    (il cane trotta; il piccione batte le ali qualunque sia la velocità). */
 const VELOCITA_ANIMALI = { cane:1.25, piccione:3.0 };
 export async function caricaAnimali(){
-  const loader = new GLTFLoader();
+  const loader = caricatoreGLTF();
   const varianti = [];
   for(const info of ANIMALI){
     const url = FILE[`../assets/figure/${info.file}`];

@@ -4,7 +4,7 @@
    conosce ogni file del sito (senza rete funziona tutto). Esce con 1 al
    primo problema, come check-build.js.
 */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -28,6 +28,15 @@ if(!errori.length){
   esigi(!mancanti.length, `il service worker elenca ${lista.length} file, tutti presenti`, mancanti.slice(0, 3).join(', '));
   esigi(lista.some(f => /\.glb$/.test(f)) && lista.includes('./index.html'), 'il service worker mette in cache pagina e figure (senza rete)');
   esigi(/const CACHE = 'dopo79-v\d+-[0-9a-f]{10}';/.test(sw), 'la cache ha l\'impronta del sito');
+  // i modelli compressi (scripts/sito.js): meshopt, e i nomi dei materiali
+  // salvi (figure.js colora la pelle dal nome «pelle»)
+  const glb = readdirSync(join(dist, 'assets')).filter(f => f.endsWith('.glb'));
+  const json = f => { const b = readFileSync(join(dist, 'assets', f)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
+  const nonCompressi = glb.filter(f => !(json(f).extensionsUsed || []).includes('EXT_meshopt_compression'));
+  esigi(glb.length && !nonCompressi.length, `i ${glb.length} modelli sono compressi con meshopt`, nonCompressi.slice(0, 3).join(', '));
+  const figure = glb.filter(f => /^romana-\d+/.test(f));
+  esigi(figure.length && figure.every(f => (json(f).materials || []).some(m => m.name === 'pelle')),
+    'le figure romane compresse tengono il materiale «pelle» per nome');
 }
 for(const x of ok) console.log('  ok   ' + x);
 for(const x of errori) console.error('  NO   ' + x);

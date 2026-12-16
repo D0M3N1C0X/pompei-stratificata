@@ -55,7 +55,7 @@ import { DOT, PBR, TEX, TEXMAP, SCALA_MONDO, mappaMondo } from './scene/textures
 import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { caricatoreGLTF } from './scene/caricatore.js';
 import piscinaUrl from './assets/modelli/palestra-piscina.glb?url';
 import aoSuoloUrl from './assets/luce/ao-suolo.webp?url';
 import AO_SUOLO from './assets/luce/ao-suolo.json';
@@ -1095,7 +1095,7 @@ scene.add(cityGroup);
 const piscina = new Group();
 piscina.position.set(POZZO.x, 0, POZZO.z);
 cityGroup.add(piscina);
-new GLTFLoader().load(piscinaUrl, gltf => {
+caricatoreGLTF().load(piscinaUrl, gltf => {
   gltf.scene.traverse(o => {
     if(!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;

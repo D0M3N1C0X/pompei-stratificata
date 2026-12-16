@@ -5,7 +5,7 @@ import { POPULATIONS_ERCOLANO } from './data/populations.js';
 import { PAL } from './scene/palette.js';
 import { statoEruzione } from './data/eruzione.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { caricatoreGLTF } from './scene/caricatore.js';
 import vascaUrl from './assets/modelli/ercolano-palestra-vasca.glb?url';
 import { creaLuceCotta } from './scene/luce.js';
 import { creaCielo } from './scene/cielo.js';
@@ -301,7 +301,7 @@ export const ERCOLANO = (function(){
   // si mostra come il teatro, nel materiale di «ciò che è sotto» (più avanti
   // il gruppo passa dentro «sepolto»). Così non c'è un secondo linguaggio
   // per la stessa cosa.
-  new GLTFLoader().load(vascaUrl, gltf => {
+  caricatoreGLTF().load(vascaUrl, gltf => {
     gltf.scene.traverse(o => { if(o.isMesh){ o.material = M_SEPOLTO; o.castShadow = o.receiveShadow = false; o.renderOrder = 10; } });
     vasca.add(gltf.scene);
   }, undefined, e => console.warn('Vasca della Palestra di Ercolano non caricata:', e));
