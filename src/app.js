@@ -70,6 +70,7 @@ import { installaFoschiaAltezza } from './collana/foschia.js';
 import { creaCipressi } from './scene/alberi.js';
 import { creaQualita } from './sistemi/qualita.js';
 import { creaComandi } from './sistemi/comandi.js';
+import { creaCamminata } from './sistemi/camminata.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -2373,7 +2374,12 @@ let flyMode = false;                 // false = camminata con collisioni
 const EYE = 0.45;                    // 1,8 m
 const RADIUS = 0.15;                  // 60 cm; sopra il piano vicino della camera (0,12)
 const vel = new Vector3();           // velocità con inerzia
-let bobPhase = 0, bobAmt = 0, footstepTimer = 0;
+/* La camminata (src/sistemi/camminata.js): passi, testa e campo visivo in
+   un'andatura sola, ferma col movimento ridotto del sistema. */
+const CAMMINATA = creaCamminata({ metri:4, fovBase:64, ridotto: matchMedia('(prefers-reduced-motion: reduce)').matches });
+function campoVisivo(fov){
+  if(Math.abs(camera.fov - fov) > 0.01){ camera.fov = fov; camera.updateProjectionMatrix(); }
+}
 /* Tastiera, levetta touch e joypad in un sistema solo (src/sistemi/comandi.js):
    ogni fotogramma passo() ne legge l'intenzione. */
 const COMANDI = creaComandi({
@@ -3437,23 +3443,16 @@ function passo(){
     if(flyMode){
       camera.position.addScaledVector(vel, dt);
       camera.position.y = Math.max(0.6, Math.min(320, camera.position.y));
-      footstepTimer = 0;
+      campoVisivo(CAMMINATA.aggiorna(dt, 0, 1, false).fov);
     } else {
       tryMove(vel.x*dt, vel.z*dt);
-      // passo: oscillazione minima, proporzionale alla velocità
+      // l'andatura: la testa scende a ogni passo e ondeggia di lato, il passo
+      // si sente quando il piede tocca terra, correndo si vede un po' più largo
       const speed = Math.hypot(vel.x, vel.z);
-      bobAmt += (Math.min(speed/maxSpeed, 1) - bobAmt) * Math.min(1, dt*6);
-      bobPhase += dt * (6.5 + speed*0.9);
-      const bob = Math.sin(bobPhase) * 0.01 * bobAmt;     // 4 cm: la testa di chi cammina
-      camera.position.set(player.x, groundY() + EYE + bob, player.z);
-      if(speed > 0.08){
-        footstepTimer -= dt;
-        if(footstepTimer <= 0){
-          AUDIO.playFootstep(Math.min(1, speed/1.0));
-          // un passo ogni 0,55 s camminando, più fitto correndo
-          footstepTimer = 0.55 * Math.sqrt(0.35 / Math.max(0.35, speed));
-        }
-      } else footstepTimer = 0;
+      const an = CAMMINATA.aggiorna(dt, speed, maxSpeed, sprint);
+      camera.position.set(player.x + right.x * an.lato, groundY() + EYE + an.alto, player.z + right.z * an.lato);
+      if(an.passo) AUDIO.playFootstep(Math.min(1, speed / 1.0));
+      campoVisivo(an.fov);
     }
   }
 
