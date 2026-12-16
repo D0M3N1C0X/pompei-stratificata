@@ -71,6 +71,7 @@ import { creaCipressi } from './scene/alberi.js';
 import { creaQualita } from './sistemi/qualita.js';
 import { creaComandi } from './sistemi/comandi.js';
 import { creaCamminata } from './sistemi/camminata.js';
+import { creaDissolvenza } from './sistemi/dissolvenza.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -182,7 +183,9 @@ let sunEl = 0.6, sunAz = Math.PI;
 // la schermata d'inizio vola sulla città (vedi passo); non con ?debug né col movimento ridotto
 const VOLO_INGRESSO = !new URLSearchParams(location.search).has('debug') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let voloIngresso = 0, introEl = null;
-let CINEMA = null;                        // la resa cinema, creata col menu «Altro» (vedi impostaCinema)
+let CINEMA = null;
+let DISSOLVENZA = { cattura(){}, aggiorna(){} };   // creata dopo il renderer (vedi creaDissolvenza)
+const DEBUG_DISSOLVENZA = new URLSearchParams(location.search).has('debug');                        // la resa cinema, creata col menu «Altro» (vedi impostaCinema)
 
 /* ------------------------------------------------------ stato condiviso
    Le variabili che più parti del file leggono e scrivono, dichiarate qui,
@@ -204,6 +207,8 @@ let percorso = null;                          // «tocca dove vuoi andare»: il 
 let sectionX = -60;                           // il piano della sezione
 let overview = false;                         // la vista dall'alto
 let ultimoGesto = performance.now(), saltaFotogramma = false, limitato = false;   // la batteria (vedi tick)
+let statoPronto = false;                      // l'indirizzo della pagina si scrive solo dopo l'avvio (scriviStato)
+let senzaDisegno = false;                     // solo ?debug: la scena avanza senza disegnarsi (vedi passi)
 // L'eruzione ora per ora (fase 2): dichiarata qui, prima del sole, perché
 // updateSun e applyLight la leggono fin dal primo fotogramma.
 const eru = { on:false, ore:0, play:false, luce:1, ultimo:null };
@@ -1821,6 +1826,10 @@ function applyLight(){
 }
 
 function applyEpoch(i, silent){
+  // la dissolvenza (src/sistemi/dissolvenza.js): solo cambiando davvero epoca,
+  // a scena avviata, fuori da Ercolano e dal confronto, e non nelle prove
+  if(i !== epoch && statoPronto && !ercOn && !compareOn && !senzaDisegno && !DEBUG_DISSOLVENZA)
+    DISSOLVENZA.cattura(() => disegnaScena(0));
   if(i !== 1 && eru.on) chiudiEruzione(true);
   epoch = i;
   scriviStato();
@@ -2461,6 +2470,7 @@ addEventListener('keyup', e => COMANDI.lascia(e.code));
 addEventListener('blur', () => COMANDI.svuota());
 
 const cv = renderer.domElement;
+DISSOLVENZA = creaDissolvenza({ tela: cv, ridotto: matchMedia('(prefers-reduced-motion: reduce)').matches });
 cv.addEventListener('click', ev => {
   if(!locked && !isTouch && !sectionOn){ cv.requestPointerLock(); return; }
   if(pickHotspot(ev)) return;
@@ -3291,7 +3301,6 @@ let dtFisso = null;
 // e senzaDisegno, solo per ?debug, la fa avanzare senza disegnarla: la prova
 // dei comandi controlla stati e pulsanti, e sul processore (SwiftShader) un
 // fotogramma della città vista dall'alto costa secondi
-let senzaDisegno = false;
 let contoFotogramma = { chiamate:0, triangoli:0 };
 const pixelProva = new Uint8Array(4);
 /* Batteria: su telefono e tablet, quando nessuno tocca nulla da 6 secondi
@@ -3575,10 +3584,12 @@ function passo(){
   CIELO.segui(camera, clock.elapsedTime);
   CIELO.uni.uNebbia.value.copy(scene.fog.color);
   LUCERNE.notte(epoch === 0 && !eru.on ? CIELO.uni.uNotte.value : 0, clock.elapsedTime);
-  if(!senzaDisegno){
-    if(CINEMA?.on) CINEMA.render(dt);
-    else if(!POST.render(renderer, scene, camera)) renderer.render(scene, camera);
-  }
+  if(!senzaDisegno) disegnaScena(dt);
+  DISSOLVENZA.aggiorna(dt);
+}
+function disegnaScena(dt){
+  if(CINEMA?.on) CINEMA.render(dt);
+  else if(!POST.render(renderer, scene, camera)) renderer.render(scene, camera);
 }
 
 addEventListener('resize', () => {
@@ -3607,7 +3618,6 @@ addEventListener('resize', () => {
    I valori sbagliati si ignorano in silenzio: un link vecchio o storpiato
    apre il modello all'inizio, non una pagina rotta. */
 
-var statoPronto = false;   // var e non let: applyEpoch la legge anche prima
 
 function scriviStato(){
   if(!statoPronto || presenting) return;
