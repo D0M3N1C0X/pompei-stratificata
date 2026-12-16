@@ -23,6 +23,7 @@
     "scripts/cifre.js",
     "src/sistemi/qualita.js",
     "src/sistemi/comandi.js",
-    "src/sistemi/camminata.js"
+    "src/sistemi/camminata.js",
+    "src/sistemi/dissolvenza.js"
   ]
 }
