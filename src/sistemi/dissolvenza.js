@@ -13,7 +13,13 @@
    lettori di schermo non lo vedono.
    ===================================================================== */
 
-export function creaDissolvenza({ tela, durata = 0.9, ridotto = false } = {}){
+/**
+ * @param {object} opz
+ * @param {HTMLCanvasElement} opz.tela il canvas della scena
+ * @param {number} [opz.durata] secondi
+ * @param {boolean} [opz.ridotto] movimento ridotto: niente dissolvenza
+ */
+export function creaDissolvenza({ tela, durata = 0.9, ridotto = false }){
   const sopra = document.createElement('canvas');
   sopra.setAttribute('aria-hidden', 'true');
   Object.assign(sopra.style, { position: 'absolute', inset: '0', width: '100%', height: '100%',
