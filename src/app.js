@@ -72,6 +72,7 @@ import { creaQualita } from './sistemi/qualita.js';
 import { creaComandi } from './sistemi/comandi.js';
 import { creaCamminata } from './sistemi/camminata.js';
 import { creaDissolvenza } from './sistemi/dissolvenza.js';
+import { creaColore } from './sistemi/colore.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -184,6 +185,7 @@ let sunEl = 0.6, sunAz = Math.PI;
 const VOLO_INGRESSO = !new URLSearchParams(location.search).has('debug') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let voloIngresso = 0, introEl = null;
 let CINEMA = null;
+const COLORE = creaColore();                         // il tono dell'ora e dell'epoca (sistemi/colore.js)
 let DISSOLVENZA = { cattura(){}, aggiorna(){} };   // creata dopo il renderer (vedi creaDissolvenza)
 const DEBUG_DISSOLVENZA = new URLSearchParams(location.search).has('debug');                        // la resa cinema, creata col menu «Altro» (vedi impostaCinema)
 
@@ -330,6 +332,7 @@ function updateSun(){
   // i monti lontani prendono il colore dell'aria: due terzi orizzonte
   MONTI_ARIA.setRGB(sky.lo[0]/255, sky.lo[1]/255, sky.lo[2]/255, SRGBColorSpace);
   MONTI.material.color.copy(MONTI_BASE).lerp(MONTI_ARIA, 0.62);
+  aggiornaTono();
   const hh = Math.floor(h), mm = Math.round((h - hh)*60) % 60;
   const el = document.getElementById('clockTime');
   if(el){
@@ -1754,6 +1757,15 @@ PLACES.forEach(p => {
 /* -------------------------------------------------------------- stato */
 
 let epoch = 0;
+// il tono dell'ora e dell'epoca va verso il nuovo bersaglio; nelle prove, prima
+// che la scena sia pronta e con il movimento ridotto ci salta subito [regia]
+// A Ercolano i momenti prendono il tono della fase di Pompei più vicina
+const TONO_MOMENTO = { '79':0, '1738':6, '1958':7, 'oggi':7 };
+function aggiornaTono(){
+  const epoca = !ercOn ? epoch : eru.on ? 1 : TONO_MOMENTO[ERCOLANO.momentoAttivo()] ?? 7;
+  COLORE.bersaglio({ gradi: sunEl * 180 / Math.PI, epoca, pioggia: piove });
+  if(!statoPronto || senzaDisegno || DEBUG_DISSOLVENZA || matchMedia('(prefers-reduced-motion: reduce)').matches) COLORE.salta();
+}
 
 /* ------------------------------------------- il riquadro dell'ombra ----
    Prima il riquadro era fisso a ±190 unità, cioè 1520 m di lato, con una
@@ -1832,6 +1844,7 @@ function applyEpoch(i, silent){
     DISSOLVENZA.cattura(() => disegnaScena(0));
   if(i !== 1 && eru.on) chiudiEruzione(true);
   epoch = i;
+  aggiornaTono();
   scriviStato();
   const e = EPOCHS[i];
   // sul deposito i muri sporgono meno: l'occlusione cotta col piano del 79
@@ -3095,6 +3108,7 @@ function aggiornaComandiErcolano(){
 
 function setErc(v){
   ercOn = !!v;
+  aggiornaTono();
   document.body.classList.toggle('erc-on', ercOn);
   if(!ercOn) document.body.classList.remove('erc-galleria');
   document.getElementById('ercHud').hidden = !ercOn;
@@ -3163,6 +3177,7 @@ function segnaMomento(mo){
 }
 function setMomentoErc(mo){
   const v = ERCOLANO.setMomento(mo);
+  aggiornaTono();
   segnaMomento(v);
   segnaGalleria();
   scriviStato();
@@ -3322,6 +3337,7 @@ function passo(){
   const t = clock.elapsedTime;
   if(ercOn){
     ERCOLANO.update(dt, t);
+    POST.colore(COLORE.aggiorna(dt));
     if(!senzaDisegno && !POST.render(renderer, ERCOLANO.scene, ERCOLANO.camera))
       renderer.render(ERCOLANO.scene, ERCOLANO.camera);
     return;
@@ -3584,6 +3600,7 @@ function passo(){
   CIELO.segui(camera, clock.elapsedTime);
   CIELO.uni.uNebbia.value.copy(scene.fog.color);
   LUCERNE.notte(epoch === 0 && !eru.on ? CIELO.uni.uNotte.value : 0, clock.elapsedTime);
+  POST.colore(COLORE.aggiorna(dt));
   if(!senzaDisegno) disegnaScena(dt);
   DISSOLVENZA.aggiorna(dt);
 }
