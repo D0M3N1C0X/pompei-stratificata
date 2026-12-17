@@ -14,6 +14,7 @@ import {
   UnsignedByteType,
   UnsignedIntType,
   Vector2,
+  Vector3,
   WebGLRenderTarget
 } from 'three';
 
@@ -29,7 +30,8 @@ import {
      2. occlusione     — scurisce gli angoli fra i volumi leggendo la
                          profondità: è ciò che dà spessore ai vicoli
      3. nitidezza      — maschera di contrasto leggera
-     4. vignettatura   — e una correzione di colore appena percettibile
+     4. vignettatura   — e la correzione di colore: il tono dell'ora e
+                         dell'epoca (sistemi/colore.js) e una curva leggera
 
    Il bersaglio può essere più grande dello schermo (sovracampionamento):
    è il modo più prevedibile di guadagnare definizione su una macchina
@@ -58,6 +60,9 @@ uniform float aoRadius;
 uniform float sharpAmount;
 uniform float vignetteAmount;
 uniform float gradeAmount;
+uniform vec3  tinta;        // il tono dell'ora e dell'epoca (sistemi/colore.js)
+uniform float saturazione;  // si somma alla saturazione: 0 = invariata
+uniform float contrasto;    // si somma alla curva a S
 varying vec2 vUv;
 
 float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -167,6 +172,9 @@ void main(){
   float v = 1.0 - dot(q, q) * vignetteAmount;
   col *= clamp(v, 0.0, 1.0);
 
+  // --- il tono dell'ora e dell'epoca
+  col *= tinta;
+
   // --- correzione di colore: ombre appena fredde, luci appena calde
   float l = luma(col);
   col = mix(col, col * vec3(0.978, 0.992, 1.024), (1.0 - l) * 0.18);
@@ -174,9 +182,9 @@ void main(){
 
   // --- colore da pellicola: un filo più saturo, e una curva a S leggera
   // sul valore percepito (dopo la codifica sRGB)
-  col = mix(vec3(luma(col)), col, 1.0 + 0.07 * gradeAmount);
+  col = mix(vec3(luma(col)), col, max(0.0, 1.0 + saturazione + 0.07 * gradeAmount));
   vec3 sr = lin2srgb(col);
-  sr = mix(sr, sr * sr * (3.0 - 2.0 * sr), 0.16 * gradeAmount);
+  sr = mix(sr, sr * sr * (3.0 - 2.0 * sr), clamp(0.16 * gradeAmount + contrasto, 0.0, 1.0));
   gl_FragColor = vec4(sr, 1.0);
 }
 `;
@@ -211,7 +219,8 @@ void main(){
         texel:{ value: new Vector2(1/2, 1/2) },
         near:{ value: 0.12 }, far:{ value: 1600 },
         aoAmount:{ value: 0.55 }, aoRadius:{ value: 5.0 },
-        sharpAmount:{ value: 0.26 }, vignetteAmount:{ value: 0.22 }, gradeAmount:{ value: 1 }
+        sharpAmount:{ value: 0.26 }, vignetteAmount:{ value: 0.22 }, gradeAmount:{ value: 1 },
+        tinta:{ value: new Vector3(1, 1, 1) }, saturazione:{ value: 0 }, contrasto:{ value: 0 }
       },
       vertexShader: VERT, fragmentShader: FRAG,
       depthTest: false, depthWrite: false
@@ -243,6 +252,14 @@ void main(){
     if(radius !== undefined) mat.uniforms.aoRadius.value = radius;
   }
 
+  /** il tono dell'ora e dell'epoca: tinta [r,g,b], saturazione e contrasto in più */
+  function colore(t){
+    if(!ready) return;
+    mat.uniforms.tinta.value.set(t.tinta[0], t.tinta[1], t.tinta[2]);
+    mat.uniforms.saturazione.value = t.sat;
+    mat.uniforms.contrasto.value = t.contrasto;
+  }
+
   function render(renderer, scene, camera){
     if(!ready) return false;
     mat.uniforms.near.value = camera.near;
@@ -258,7 +275,7 @@ void main(){
     return true;
   }
 
-  return { init, setSize, setQuality, render, isReady: () => ready, getScale: () => scale };
+  return { init, setSize, setQuality, colore, render, isReady: () => ready, getScale: () => scale };
 })();
 
 /* =====================================================================
