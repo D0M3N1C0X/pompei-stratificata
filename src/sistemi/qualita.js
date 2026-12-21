@@ -15,11 +15,12 @@
    regolatore si prova da solo (test/qualita.test.js).
    ===================================================================== */
 
-// rs: scala di resa massima; ao, sharp, vig: la post-produzione (src/post.js)
+// rs: scala di resa massima; ao, sharp, vig: la post-produzione (src/post.js);
+// raggi: forza dei raggi di luce (src/sistemi/raggi.js), 0 = spenti
 export const LIVELLI_QUALITA = [
-  { id:'alta',       shadow:4096, dpr:2,   parts:1.0,  fogFar:980, shadows:true,  rs:1.15, ao:0.34, sharp:0.26, vig:0.13 },
-  { id:'bilanciata', shadow:2048, dpr:1.6, parts:0.55, fogFar:820, shadows:true,  rs:1.00, ao:0.26, sharp:0.20, vig:0.11 },
-  { id:'batteria',   shadow:1024, dpr:1,   parts:0.20, fogFar:660, shadows:false, rs:0.85, ao:0.00, sharp:0.14, vig:0.09 }
+  { id:'alta',       shadow:4096, dpr:2,   parts:1.0,  fogFar:980, shadows:true,  rs:1.15, ao:0.34, sharp:0.26, vig:0.13, raggi:1 },
+  { id:'bilanciata', shadow:2048, dpr:1.6, parts:0.55, fogFar:820, shadows:true,  rs:1.00, ao:0.26, sharp:0.20, vig:0.11, raggi:0.8 },
+  { id:'batteria',   shadow:1024, dpr:1,   parts:0.20, fogFar:660, shadows:false, rs:0.85, ao:0.00, sharp:0.14, vig:0.09, raggi:0 }
 ];
 
 // le soglie del regolatore, in fotogrammi al secondo

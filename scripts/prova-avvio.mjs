@@ -34,6 +34,7 @@
       confronto, in schermate/ con un foglio che le mostra tutte
       (schermate/index.html). Fallisce se una è vuota o quasi uniforme, e
       se è cambiata oltre il SOGLIA_SCHERMATE% dei punti rispetto alla sua
+      (il giorno del sole è fisso, il 21 dicembre 2026: vedi più sotto)
       miniatura di riferimento (240 × 135) in test/schermate/: un cambio di
       grafica non voluto ferma la PR. Quando il cambio è voluto, si rifanno
       con --riferimento e si committano insieme alla modifica.
@@ -144,6 +145,17 @@ try {
 
   await cmd('Runtime.enable');
   await cmd('Page.enable');
+  // il giorno è fisso: con «oggi» il sole delle schermate seguiva la data
+  // vera e i riferimenti invecchiavano da soli (il 21/12/2026 la schermata
+  // 06-oggi, col sole nell'inquadratura, era già cambiata). Le ore scorrono
+  // dal 21 dicembre 2026 a mezzogiorno di Roma; l'ora del sole la mette poi
+  // il cursore dell'orologio
+  await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const D = Date, partenza = D.now(), fisso = D.UTC(2026, 11, 21, 11, 0, 0);
+    const ora = () => fisso + (D.now() - partenza);
+    class DataFissa extends D { constructor(...a){ if(a.length) super(...a); else super(ora()); } static now(){ return ora(); } }
+    window.Date = DataFissa;
+  })();` });
   await misura(1280, 720, false);
 
   // 1. l'avvio, a cache vuota: quanti byte scarica la pagina prima di essere
