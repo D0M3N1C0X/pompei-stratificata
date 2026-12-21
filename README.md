@@ -11,6 +11,12 @@
 
 # After AD 79: Pompeii and Herculaneum
 
+> **Status: prototype.** Every claim in the dossier has its source beside it, and 41 unit tests, 70 product checks and a
+> run in a real browser pass on each change. No archaeologist has reviewed it and no class has tried it. Last checked: 21 December 2026.
+
+[![Verifica](https://github.com/D0M3N1C0X/pompei-stratificata/actions/workflows/verifica.yml/badge.svg)](https://github.com/D0M3N1C0X/pompei-stratificata/actions/workflows/verifica.yml)
+[![CodeQL](https://github.com/D0M3N1C0X/pompei-stratificata/actions/workflows/codeql.yml/badge.svg)](https://github.com/D0M3N1C0X/pompei-stratificata/actions/workflows/codeql.yml)
+
 Two cities buried by the same night, in a model you walk through. **Pompeii** across eight phases, from the eve of
 the eruption of AD 79 to today's excavation; **Herculaneum** limited to what has actually been excavated, with the
 excavation front and the modern city above the rest; and a **section that sets the two stratigraphic columns side by
@@ -96,6 +102,9 @@ npm run controlli && npm run check   # lint, types, tests, product checks
 Code under MIT ([LICENSE](LICENSE)); texts, dossier and documentary content under CC BY 4.0
 ([LICENSE-CONTENUTI.md](LICENSE-CONTENUTI.md)); three.js, MakeHuman figures and CMU motion capture under their own
 terms ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). To cite: [CITATION.cff](CITATION.cff).
+
+Corrections to the sources are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md). What changed is in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## About
 

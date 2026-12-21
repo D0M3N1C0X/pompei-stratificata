@@ -1,0 +1,10 @@
+# The workflow runs GitHub's own actions with this repository's token: keep them current, once a month, in one PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
