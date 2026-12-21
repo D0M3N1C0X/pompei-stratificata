@@ -30,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node scripts/check-sito.js
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -42,4 +42,4 @@ jobs:
       url: ${{ steps.pubblica.outputs.page_url }}
     steps:
       - id: pubblica
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -13,10 +13,9 @@ type: software
 authors:
   - family-names: Perroni
     given-names: Domenico
-    # Inserisci il tuo ORCID e togli il cancelletto:
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
-version: 8.0.0
-date-released: "2026-09-29"
+    orcid: "https://orcid.org/0009-0001-8806-5188"
+version: 8.1.0
+date-released: "2026-12-21"
 license: MIT
 keywords:
   - Pompei
