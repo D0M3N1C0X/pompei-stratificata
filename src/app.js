@@ -73,6 +73,7 @@ import { creaComandi } from './sistemi/comandi.js';
 import { creaCamminata } from './sistemi/camminata.js';
 import { creaDissolvenza } from './sistemi/dissolvenza.js';
 import { creaColore } from './sistemi/colore.js';
+import { calcolaRaggi } from './sistemi/raggi.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -3002,6 +3003,17 @@ const QUAL = creaQualita({
 });
 document.getElementById('btnQuality').addEventListener('click', () => QUAL.imposta(QUAL.indice + 1));
 
+// La luce nell'aria, a ogni fotogramma: i raggi verso il sole (sistemi/raggi.js)
+// e il pulviscolo, che si vede di giorno e si accende nello scavo borbonico,
+// fra i cumuli di scarico [regia]
+const POLVERE_FASE = [1, 0.6, 0.8, 1, 0.8, 1, 1.7, 1.2];
+function luceNellAria(cam){
+  const luce = ercOn ? 1 : EPOCHS[epoch].sun;
+  POST.raggi(calcolaRaggi({ sunEl, sunAz, camera: cam, livello: QUAL.livello.raggi, luce, pioggia: piove, eruzione: eru.on }));
+  const giorno = Math.max(0, Math.min(1, (sunEl * 180 / Math.PI + 4) / 22));
+  dust.points.material.opacity = (0.12 + 0.26 * giorno * (piove ? 0.3 : 1)) * (ercOn ? 1 : POLVERE_FASE[epoch]);
+}
+
 /* La resa cinema (src/scene/cinema.js): la catena di Firenze 1216, GTAO,
    SMAA e OutputPass. Spenta di serie, la ricorda il browser. */
 CINEMA = creaCinema(renderer, scene, camera);
@@ -3338,6 +3350,7 @@ function passo(){
   if(ercOn){
     ERCOLANO.update(dt, t);
     POST.colore(COLORE.aggiorna(dt));
+    luceNellAria(ERCOLANO.camera);
     if(!senzaDisegno && !POST.render(renderer, ERCOLANO.scene, ERCOLANO.camera))
       renderer.render(ERCOLANO.scene, ERCOLANO.camera);
     return;
@@ -3601,6 +3614,7 @@ function passo(){
   CIELO.uni.uNebbia.value.copy(scene.fog.color);
   LUCERNE.notte(epoch === 0 && !eru.on ? CIELO.uni.uNotte.value : 0, clock.elapsedTime);
   POST.colore(COLORE.aggiorna(dt));
+  luceNellAria(camera);
   if(!senzaDisegno) disegnaScena(dt);
   DISSOLVENZA.aggiorna(dt);
 }

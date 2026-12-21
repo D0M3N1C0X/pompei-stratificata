@@ -29,7 +29,8 @@ import {
      1. FXAA           — antialiasing sui bordi, sulla luminanza
      2. occlusione     — scurisce gli angoli fra i volumi leggendo la
                          profondità: è ciò che dà spessore ai vicoli
-     3. nitidezza      — maschera di contrasto leggera
+     3. nitidezza      — maschera di contrasto leggera, poi il bagliore e i
+                         raggi di luce verso il sole (sistemi/raggi.js)
      4. vignettatura   — e la correzione di colore: il tono dell'ora e
                          dell'epoca (sistemi/colore.js) e una curva leggera
 
@@ -63,6 +64,9 @@ uniform float gradeAmount;
 uniform vec3  tinta;        // il tono dell'ora e dell'epoca (sistemi/colore.js)
 uniform float saturazione;  // si somma alla saturazione: 0 = invariata
 uniform float contrasto;    // si somma alla curva a S
+uniform vec2  soleUv;       // il sole sullo schermo (sistemi/raggi.js)
+uniform float raggi;        // forza dei raggi di luce: 0 = spenti
+uniform vec3  raggiColore;
 varying vec2 vUv;
 
 float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -167,6 +171,27 @@ void main(){
     col += bl * 0.11 * gradeAmount;
   }
 
+  // --- raggi di luce: dal punto verso il sole, quanto cielo libero si
+  // incontra sulla profondità (il cielo non scrive profondità: vale 1).
+  // Sedici campioni che pesano meno allontanandosi; lo scarto iniziale
+  // cambia da punto a punto, così non si vedono gradini
+  if(raggi > 0.001){
+    vec2 passo = (soleUv - vUv) * (0.9 / 16.0);
+    float scarto = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    vec2 p = vUv + passo * scarto;
+    float acc = 0.0, peso = 1.0;
+    for(int i = 0; i < 16; i++){
+      vec2 c = clamp(p, 0.0, 1.0);
+      acc += step(0.99999, texture2D(tDepth, c).x) * peso;
+      peso *= 0.93;
+      p += passo;
+    }
+    acc *= 1.0 / 9.8;                        // la somma dei pesi
+    float d = length((soleUv - vUv) * vec2(texel.y / texel.x, 1.0));
+    float vicino = 1.0 - clamp(d / 1.1, 0.0, 1.0);
+    col += raggiColore * acc * vicino * vicino * raggi;
+  }
+
   // --- vignettatura
   vec2 q = (vUv - 0.5) * vec2(1.0, 0.92);
   float v = 1.0 - dot(q, q) * vignetteAmount;
@@ -220,7 +245,8 @@ void main(){
         near:{ value: 0.12 }, far:{ value: 1600 },
         aoAmount:{ value: 0.55 }, aoRadius:{ value: 5.0 },
         sharpAmount:{ value: 0.26 }, vignetteAmount:{ value: 0.22 }, gradeAmount:{ value: 1 },
-        tinta:{ value: new Vector3(1, 1, 1) }, saturazione:{ value: 0 }, contrasto:{ value: 0 }
+        tinta:{ value: new Vector3(1, 1, 1) }, saturazione:{ value: 0 }, contrasto:{ value: 0 },
+        soleUv:{ value: new Vector2(0.5, 0.5) }, raggi:{ value: 0 }, raggiColore:{ value: new Vector3(1, 0.9, 0.7) }
       },
       vertexShader: VERT, fragmentShader: FRAG,
       depthTest: false, depthWrite: false
@@ -260,6 +286,14 @@ void main(){
     mat.uniforms.contrasto.value = t.contrasto;
   }
 
+  /** i raggi di luce: il sole sullo schermo (u, v), la forza e il colore */
+  function raggi(r){
+    if(!ready) return;
+    mat.uniforms.soleUv.value.set(r.u, r.v);
+    mat.uniforms.raggi.value = r.forza;
+    mat.uniforms.raggiColore.value.set(r.colore[0], r.colore[1], r.colore[2]);
+  }
+
   function render(renderer, scene, camera){
     if(!ready) return false;
     mat.uniforms.near.value = camera.near;
@@ -275,7 +309,7 @@ void main(){
     return true;
   }
 
-  return { init, setSize, setQuality, colore, render, isReady: () => ready, getScale: () => scale };
+  return { init, setSize, setQuality, colore, raggi, render, isReady: () => ready, getScale: () => scale };
 })();
 
 /* =====================================================================
