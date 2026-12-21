@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site-assets/cover-dark.png">
-  <img alt="Pompeii never vanished: it became unreadable. Eight phases from AD 79 to today, five metres of deposit against twenty at Herculaneum, six languages." src="site-assets/cover-light.png">
-</picture>
+<a href="https://d0m3n1c0x.github.io/pompei-stratificata/?lang=en"><img src="site-assets/cover.svg" alt="Pompeii never vanished. About 5 metres of pumice and ash left the upper floors showing. Herculaneum got 20." width="100%"></a>
 
 <p align="center">
   <a href="https://d0m3n1c0x.github.io/pompei-stratificata/?lang=en"><b>Open the model</b></a> ·
