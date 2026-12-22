@@ -1229,7 +1229,7 @@ function bake(list, color, geo, parent, shadows, vary){
   const mat = new MeshStandardMaterial({
     color:proprio ? 0xffffff : color,
     map:pbr ? pbr.color : (texName ? TEX[texName] : null),
-    normalMap:pbr ? pbr.normal : (texName === 'basoli' ? TEX.basoliN : null),
+    normalMap:pbr ? pbr.normal : (texName === 'basoli' ? TEX.basoliN : texName === 'incertum' ? TEX.incertumN : null),
     normalScale:new Vector2(0.55,0.55),
     roughnessMap:pbr ? pbr.roughness : null,
     roughness:pbr ? 1 : 0.92,

@@ -198,35 +198,58 @@ function basoli(n, seed, celle){
   return { col, nor };
 }
 /* L'opus incertum dei muri spogliati: pietre irregolari di lava grigia e
-   di calcare del Sarno, giallo-grigio, in poca malta. Mau (cap. VI): la
-   muratura in pietrame è la più diffusa a Pompei, di lava nei tempi più
-   antichi e poi di calcare del Sarno. Proporzioni e colori sono di disegno. */
-function incertum(n, seed){
-  const c = px(n), g = c.getContext('2d'), r = seeded(seed);
-  // la malta si vede appena: le pietre (10–25 cm) coprono quasi tutta la parete
-  g.fillStyle = 'rgb(146,139,125)'; g.fillRect(0, 0, n, n);
-  // lava (tre grigi) e calcare del Sarno (due toni), consumati dal tempo:
-  // contrasto basso, pietre di 15–30 cm
-  const PIETRE = [[128,124,118], [140,135,127], [118,115,110], [176,166,145], [163,153,131]];
-  for(let k = 0; k < 520; k++){
-    const x = r()*n, y = r()*n, rad = n*(0.034 + r()*0.032), sides = 5 + Math.floor(r()*4);
-    const [cr, cg, cb] = PIETRE[Math.floor(r()*PIETRE.length)], v = 0.85 + r()*0.25;
-    for(const [ox, oy] of [[0,0],[n,0],[-n,0],[0,n],[0,-n]]){    // ripetibile ai bordi
-      g.beginPath();
-      for(let i = 0; i < sides; i++){
-        const a = i/sides*Math.PI*2 + r()*0.3, rr = rad*(0.7 + r()*0.5);
-        const xx = x + ox + Math.cos(a)*rr, yy = y + oy + Math.sin(a)*rr*0.8;
-        i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
-      }
-      g.closePath();
-      g.fillStyle = `rgb(${cr*v|0},${cg*v|0},${cb*v|0})`; g.fill();
-    }
+   di calcare del Sarno, giallo-grigio, annegate nella malta. Mau (cap. VI):
+   la muratura in pietrame è la più diffusa a Pompei, di lava nei tempi più
+   antichi e poi di calcare del Sarno. Proporzioni e colori sono di disegno.
+   Fino al 22/12/2026 le pietre erano di 16-30 cm e il motivo tornava ogni
+   2,35 m: da vicino sembravano massi, tutti uguali. Ora sono di circa 7-15 cm,
+   di grandezza diversa, con la malta che si vede, e il motivo torna ogni 4 m.
+   Restituisce il colore e le normali (la malta sta più indietro). */
+const PIETRE = [[122,118,112], [136,131,123], [110,107,102], [178,167,144], [166,154,130], [150,138,118]];
+export function pietrame(n, seed, G){
+  const r = seeded(seed), passo = n / G, K = G * G;
+  const sx = new Float32Array(K), sy = new Float32Array(K), peso = new Float32Array(K), tinta = [];
+  for(let k = 0; k < K; k++){
+    sx[k] = (k % G + 0.08 + r()*0.84) * passo; sy[k] = (((k / G) | 0) + 0.08 + r()*0.84) * passo;
+    peso[k] = (r() - 0.5) * passo * 0.42;                   // chi pesa di più è più grande
+    // lava e calcare a chiazze, non sparsi a caso: si murava ciò che c'era
+    const chiazza = 0.45*Math.sin(sx[k]/n*6.283 + 1.3) + 0.45*Math.sin(sy[k]/n*6.283*2 + 0.4) + (r() - 0.5) * 3;
+    const c = PIETRE[(chiazza > 0.35 ? 3 : 0) + Math.floor(r()*3)], v = 0.86 + r()*0.24;
+    tinta.push([c[0]*v, c[1]*v, c[2]*v]);
   }
-  const d = g.getImageData(0, 0, n, n);
-  for(let i = 0; i < d.data.length; i += 4){ const q = 0.92 + r()*0.12; d.data[i] *= q; d.data[i+1] *= q; d.data[i+2] *= q; }
-  g.putImageData(d, 0, 0);
-  return c;
+  const col = new Uint8ClampedArray(n*n*4), nor = new Uint8ClampedArray(n*n*4), h = new Float32Array(n*n);
+  // seni a frequenza intera, letti da una tabella: il motivo si ripete esatto
+  // e il conto all'avvio costa meno
+  const SEN = Float32Array.from({ length:n }, (_, i) => passo * 0.045 * Math.sin(i / n * Math.PI * 2));
+  const sen = q => SEN[((q % n) + n) % n];
+  for(let y = 0; y < n; y++) for(let x = 0; x < n; x++){
+    // i contorni non sono diritti: il punto si sposta un poco, in modo periodico
+    const X = x + sen(y*37 + 180) + sen(x*29 + y*17), Y = y + sen(x*41 + 370) + sen(y*31 - x*19);
+    const gi = Math.floor(X / passo), gj = Math.floor(Y / passo);
+    let d1 = 1e9, d2 = 1e9, k1 = 0;
+    for(let dj = -1; dj <= 1; dj++) for(let di = -1; di <= 1; di++){
+      const k = ((gj + dj + G) % G)*G + (gi + di + G) % G;
+      let dx = Math.abs(sx[k] - X); if(dx > n/2) dx = Math.abs(n - dx);
+      let dy = Math.abs(sy[k] - Y); if(dy > n/2) dy = Math.abs(n - dy);
+      const d = Math.sqrt(dx*dx + dy*dy*1.25) - peso[k];
+      if(d < d1){ d2 = d1; d1 = d; k1 = k; } else if(d < d2) d2 = d;
+    }
+    const i = y*n + x, b = (d2 - d1) / passo;               // 0 sul giunto
+    const q = Math.min(1, Math.max(0, (b - 0.13) / 0.16)), pietra = q*q*(3 - 2*q);
+    h[i] = pietra * (0.85 + 0.15 * Math.sin(k1 * 2.4));
+    const g = 0.93 + r()*0.13, m = 0.93 + 0.07*Math.min(1, b*4), c = tinta[k1];
+    col[i*4]   = (157*m*(1 - pietra) + c[0]*pietra) * g;
+    col[i*4+1] = (149*m*(1 - pietra) + c[1]*pietra) * g;
+    col[i*4+2] = (133*m*(1 - pietra) + c[2]*pietra) * g; col[i*4+3] = 255;
+  }
+  for(let i = 0; i < n*n; i++){
+    const x = i % n, y = (i / n) | 0, k = 1.5;
+    const hx = (h[y*n + (x+1) % n] - h[y*n + (x-1+n) % n])*k, hy = (h[((y+1) % n)*n + x] - h[((y-1+n) % n)*n + x])*k, l = Math.hypot(hx, hy, 1);
+    nor[i*4] = (-hx/l*0.5 + 0.5)*255; nor[i*4+1] = (hy/l*0.5 + 0.5)*255; nor[i*4+2] = (1/l*0.5 + 0.5)*255; nor[i*4+3] = 255;
+  }
+  return { col, nor };
 }
+function daPunti(dati, n){ const c = px(n); c.getContext('2d').putImageData(new ImageData(dati, n, n), 0, 0); return c; }
 
 /* Il suolo e i marciapiedi: un battuto di terra e calce con frammenti di
    cocciopesto e di calcare. Mau (cap. XXXI): il fondo del marciapiede lo
@@ -329,7 +352,7 @@ export function mappaMondo(m, scala){
   m.customProgramCacheKey = () => 'mondo';
 }
 // ripetizioni per unità di ogni texture (il motivo misura 4/scala metri)
-export const SCALA_MONDO = { laterizio:3.9, battuto:1, plaster:0.8, rubble:2, incertum:1.7, tile:1.3, basalt:1, basoli:1,
+export const SCALA_MONDO = { laterizio:3.9, battuto:1, plaster:0.8, rubble:2, incertum:1, tile:1.3, basalt:1, basoli:1,
   stone:2, marble:2, tuffNoise:1, pumiceW:1, pumiceG:1, ash:1, veg:1 };
 
 export const TEX = {};
@@ -358,7 +381,12 @@ TEX.veg     = toTex(grain(256, 0.74, 1.0, 109, 12, 0.10), 2);
   TEX.basoliN = new CanvasTexture(b.nor);
   TEX.basoliN.wrapS = TEX.basoliN.wrapT = RepeatWrapping; TEX.basoliN.anisotropy = 4;
 }
-TEX.incertum = toTex(incertum(512, 149), 1);
+{
+  const p = pietrame(768, 149, 36);
+  TEX.incertum = toTex(daPunti(p.col, 768), 1);
+  TEX.incertumN = new CanvasTexture(daPunti(p.nor, 768));
+  TEX.incertumN.wrapS = TEX.incertumN.wrapT = RepeatWrapping; TEX.incertumN.anisotropy = 4;
+}
 TEX.battuto = toTex(battuto(512, 157), 1);
 TEX.laterizio = toTex(laterizio(512, 163), 1);
 TEX.vano = toTex(vano(128), 1);
