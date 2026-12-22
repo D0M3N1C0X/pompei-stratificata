@@ -74,6 +74,7 @@ import { creaCamminata } from './sistemi/camminata.js';
 import { creaDissolvenza } from './sistemi/dissolvenza.js';
 import { creaColore } from './sistemi/colore.js';
 import { calcolaRaggi } from './sistemi/raggi.js';
+import { sorgenteVicina } from './sistemi/sorgenti.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -3883,23 +3884,27 @@ function applicaCamera(){
 }
 
 // I suoni vicino alle botteghe e alle fontane: quattro volte al secondo la
-// distanza dal bancone o dalla fontana più vicina, solo nel 79 (a Pompei la
-// vigilia, a Ercolano il momento «79»). Si sentono entro 24 m [regia].
+// sorgente più vicina, quanto è forte e da che lato sta rispetto allo sguardo
+// (src/sistemi/sorgenti.js), solo nel 79 (a Pompei la vigilia, a Ercolano il
+// momento «79»). Si sentono entro 24 m [regia].
 const VICINO_U = 6;
+let PUNTI_BOTTEGHE = null;                     // fatti al primo uso, a città costruita
+const sguardo = new Vector3();
 setInterval(() => {
   if(!AUDIO.isOn()) return;
-  const vicino = (x, z, punti) => {
-    let d = 1e9;
-    for(const p of punti) d = Math.min(d, Math.hypot(p.x - x, p.z - z));
-    return Math.max(0, 1 - d / VICINO_U);
+  const senti = (x, z, cam, botteghe, fontane) => {
+    cam.getWorldDirection(sguardo);
+    const b = sorgenteVicina(x, z, sguardo.x, sguardo.z, botteghe, VICINO_U);
+    const f = sorgenteVicina(x, z, sguardo.x, sguardo.z, fontane, VICINO_U);
+    AUDIO.setVicino(b.forza, f.forza, b.lato, f.lato);
   };
   if(ercOn){
     if(ERCOLANO.momentoOra() !== '79'){ AUDIO.setVicino(0, 0); return; }
     const p = ERCOLANO.posizione();
-    AUDIO.setVicino(vicino(p.x, p.z, ERCOLANO.puntiBotteghe), vicino(p.x, p.z, ERCOLANO.puntiFontane));
+    senti(p.x, p.z, ERCOLANO.camera, ERCOLANO.puntiBotteghe, ERCOLANO.puntiFontane);
   } else if(epoch === 0){
-    const { x, z } = camera.position;
-    AUDIO.setVicino(vicino(x, z, BOTTEGHE.map(([bx, bz]) => ({ x:bx, z:bz }))), vicino(x, z, FONTANE));
+    PUNTI_BOTTEGHE ??= BOTTEGHE.map(([bx, bz]) => ({ x:bx, z:bz }));
+    senti(camera.position.x, camera.position.z, camera, PUNTI_BOTTEGHE, FONTANE);
   } else AUDIO.setVicino(0, 0);
 }, 250);
 
