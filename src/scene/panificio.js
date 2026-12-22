@@ -18,9 +18,9 @@
 
    Metri, nella griglia del lotto: x verso est, z verso sud, dalla strada.
    ===================================================================== */
-import { BoxGeometry, BufferAttribute, Group, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
-         MeshStandardMaterial, SphereGeometry, Color, Vector2, CircleGeometry } from 'three';
+import { CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { caso, pezzo, scatola, tornio } from './pezzi.js';
 
 export const LOTTO = { w: 10, d: 20 };
 const PORTA = [2.6, 5.8];                                   // l'apertura sulla strada
@@ -46,26 +46,6 @@ export const INGOMBRI = [
 ];
 
 const LAVA = 0x5a5652, BASALTO = 0x4e4d4b, MATTONE = 0x9a5a42, INTONACO = 0xb9a88c, LEGNO = 0x6b4b32, PANE = 0xa8703a, PASTA = 0xe6d8b6;
-// una sorte ripetibile, senza toccare il generatore della città
-const caso = k => { const n = Math.sin(k * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
-
-function pezzo(geo, colore, x, y, z, { ry = 0, rz = 0, varia = 0.10, seme = 1 } = {}){
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.applyMatrix4(new Matrix4().makeRotationZ(rz)); g.applyMatrix4(new Matrix4().makeRotationY(ry)); g.translate(x, y, z);
-  const n = g.attributes.position.count, col = new Float32Array(n * 3), P = g.attributes.position;
-  const c = new Color(colore), tono = 1 + (caso(seme * 7.7 + x * 3.1 + z) - 0.5) * varia * 2;
-  for(let i = 0; i < n; i++){
-    // il colore varia piano con la posizione, uguale per i vertici che coincidono
-    const v = tono * (1 + varia * 0.7 * Math.sin(P.getX(i) * 9.1 + P.getY(i) * 13.7 + P.getZ(i) * 7.3));
-    col[i*3] = c.r * v; col[i*3+1] = c.g * v; col[i*3+2] = c.b * v;
-  }
-  g.setAttribute('color', new BufferAttribute(col, 3));
-  g.deleteAttribute('uv');
-  return g;
-}
-const scatola = (w, h, d) => new BoxGeometry(w, h, d);
-const tornio = (punti, n = 28) => new LatheGeometry(punti.map(([r, y]) => new Vector2(r, y)), n);
-
 // il pane tondo a otto spicchi
 function pane(raggio){
   const g = new SphereGeometry(1, 40, 10), P = g.attributes.position;

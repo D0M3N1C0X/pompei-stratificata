@@ -24,6 +24,28 @@
       }
     },
     {
+      "id": "caupona",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "La caupona di Vetuzio Placido (I.8.8), l'oste e il cliente",
+        "en": "The tavern of Vetutius Placidus (I.8.8), the host and the customer"
+      },
+      "testo": {
+        "it": "Dalle fonti (pompeiiinpictures.com, I.8.8, con Varone e Stefani 2009 e Fröhlich 1991, L8): il bancone di marmo a tre bracci con i dolia, l'ingresso a ponente, l'inizio di una scala, le due porte sul fondo, il larario e chi vi è dipinto. <strong>Ipotesi</strong>: il lotto di 12 × 20 m, preso da una casa del generatore, e tutte le misure; il numero dei dolia sui bracci a nord e a ponente, il posto esatto del larario fra le porte, l'intonaco, il tetto, il vasellame, gli scaffali e le anfore. Le figure del larario sono sagome semplificate: disegno. L'oste e il cliente sono figure di Blender (<code>strumenti/blender/protagonisti.py</code>; corpo, pelle e capelli MakeHuman, CC0): volti, corporature, tuniche e sandali sono ipotesi, i gesti sono scritti a mano, regia.",
+        "en": "From the sources (pompeiiinpictures.com, I.8.8, with Varone and Stefani 2009 and Fröhlich 1991, L8): the marble counter with three arms and its dolia, the entrance on the west side, the start of a staircase, the two doors at the back, the lararium and who is painted on it. <strong>Hypothesis</strong>: the 12 × 20 m plot, taken from a house of the generator, and all the measurements; the number of dolia on the north and west arms, the exact place of the lararium between the doors, the plaster, the roof, the vessels, the shelves and the amphorae. The figures of the lararium are simplified outlines: design. The host and the customer are Blender figures (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): faces, builds, tunics and sandals are hypotheses, the gestures are written by hand, staging."
+      },
+      "codice": {
+        "src/app.js": {
+          "ipotesi": 1
+        },
+        "src/scene/caupona.js": {
+          "ipotesi": 2,
+          "disegno": 1
+        }
+      }
+    },
+    {
       "id": "case",
       "livello": "ipotesi",
       "aggiornata": "2026-12-22",
