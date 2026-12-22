@@ -32,6 +32,8 @@ export const PLACES = [
   { id:"fauno", x:-65.2, z:-36.5, y:3, from:0, to:7 },
   { id:"vettii", x:-53.2, z:-60.5, y:3, from:0, to:7 },
   { id:"menandro", x:-1.5, z:36.5, y:3, from:0, to:7 },
+  // il panificio con il fornaio al lavoro (scene/panificio.js)
+  { id:"panificio", x:-51.8, z:-27.9, y:3, from:0, to:7 },
   // accanto al punto d'ingresso: di che cosa sono fatti strada e muri
   { id:"materiali", x:-74, z:14.6, y:2.4, from:0, to:7 },
   // accanto: chi sono le persone che si vedono, fase per fase, e da dove vengono

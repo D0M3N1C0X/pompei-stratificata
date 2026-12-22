@@ -32,12 +32,12 @@ lin = lambda c: tuple((v / 255) ** 2.2 for v in c) + (1,)
 
 CHI = {
     'fornaio': dict(
-        macro={'gender': 1.0, 'age': 0.76, 'muscle': 0.62, 'weight': 0.62, 'proportions': 0.45, 'height': 0.38,
+        macro={'gender': 1.0, 'age': 0.80, 'muscle': 0.62, 'weight': 0.62, 'proportions': 0.45, 'height': 0.38,
                'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.86, 'african': 0.08, 'asian': 0.06}},
         volto={'nose/nose-hump-incr': 0.5, 'nose/nose-scale-horiz-incr': 0.3, 'chin/chin-width-incr': 0.35,
                'head/head-square': 0.3, 'cheek/l-cheek-bones-incr': 0.3, 'cheek/r-cheek-bones-incr': 0.3,
                'forehead/forehead-scale-vert-decr': 0.2, 'eyes/l-eye-bag-incr': 0.35, 'eyes/r-eye-bag-incr': 0.35},
-        pelle='middleage_caucasian_male', tinta=(0.76, 0.66, 0.56), capelli='short01', col_capelli=(0.10, 0.075, 0.055),
+        pelle='old_caucasian_male', tinta=(0.76, 0.66, 0.56), capelli='short04', col_capelli=(0.17, 0.14, 0.115),
         sopracciglia='eyebrow009', lana=(214, 202, 176), orlo=0.47),
 }
 
@@ -114,7 +114,7 @@ def corpo(sp):
         if chi == 'high-poly' and im: senza_cornea(o, im)
         o.data.materials.clear()
         o.data.materials.append(materiale({'eyebrow': 'ciglia', 'eyelash': 'ciglia', 'high-poly': 'occhi'}.get(chi, 'capelli'),
-                                          ruv=0.12 if chi == 'high-poly' else 0.75, img=im, alfa=chi != 'high-poly',
+                                          ruv=0.12 if chi == 'high-poly' else 0.95, img=im, alfa=chi != 'high-poly',
                                           tinta=tuple(c * 4.5 for c in sp['col_capelli']) if chi in (sp['capelli'], 'eyebrow') else None))
     dico('corpo', len(base.data.vertices), 'vertici', [o.name for o in acc])
     return base, rig, acc
@@ -155,14 +155,19 @@ def pesa(ob, base, rig, solo=None):
     for i, v in enumerate(ev.data.vertices): kd.insert(base.matrix_world @ v.co, i)
     kd.balance()
     escl = ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'head', 'foot', 'ball', 'calf')
+    if solo: escl = tuple(b.name for b in rig.data.bones if not b.name.startswith(solo))
+    # sotto il giro manica la stoffa segue il busto: con i pesi del braccio si
+    # alzava come un'ala a ogni gesto
+    sotto = ob.data.attributes.get('sotto')
     nomi = [b.name for b in rig.data.bones]; pos = {n: i for i, n in enumerate(nomi)}
     gb = [g.name for g in base.vertex_groups]; n = len(ob.data.vertices)
     W = np.zeros((n, len(nomi)))
     for v in ob.data.vertices:
-        for _, i, d in kd.find_n(v.co, 6):
+        busto = sotto and sotto.data[v.index].value > 0.02
+        for _, i, d in kd.find_n(v.co, 60 if busto else 6):
             for g in base.data.vertices[i].groups:
                 b = gb[g.group]
-                if b in pos and not b.startswith(escl): W[v.index, pos[b]] += g.weight / (d + 0.01)
+                if b in pos and not b.startswith(escl) and not (busto and b.startswith(('upperarm', 'lowerarm', 'clavicle'))): W[v.index, pos[b]] += g.weight / (d + 0.01)
     W[W.sum(1) == 0, pos['pelvis']] = 1; W /= W.sum(1, keepdims=True)
     e = np.array([x.vertices[:] for x in ob.data.edges])
     for _ in range(14):
@@ -182,6 +187,51 @@ def pesa(ob, base, rig, solo=None):
             g = ob.vertex_groups.new(name=b)
             for i in idx: g.add([int(i)], float(W[i, j]), 'REPLACE')
     ob.parent = rig; md = ob.modifiers.new('scheletro', 'ARMATURE'); md.object = rig
+
+
+def sandali(rig, base):
+    """Suola di cuoio e tre strisce per piede: la forma semplice della solea,
+    il sandalo di casa e di bottega [ipotesi]."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import convex_hull_2d
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    rig.animation_data_clear(); bpy.context.view_layer.update()
+    alb = BVHTree.FromObject(base, bpy.context.evaluated_depsgraph_get()); V, F = [], []
+    for s in (1, -1):
+        pie = [v.co for v in base.data.vertices if v.co.x * s > 0 and v.co.z < 0.03]
+        z0 = min(c.z for c in pie); P = [Vector((c.x, c.y)) for c in pie]; H = [P[i] for i in convex_hull_2d(P)]
+        c = sum(H, Vector((0, 0))) / len(H)
+        # distanza dal centro al bordo, dal guscio convesso
+        def raggio(d):
+            r = 9.0
+            for j in range(len(H)):
+                a, b = H[j] - c, H[(j + 1) % len(H)] - c; e = b - a; k = d.x * e.y - d.y * e.x
+                if abs(k) > 1e-12:
+                    t = (a.x * e.y - a.y * e.x) / k; u = (a.x * d.y - a.y * d.x) / k
+                    if t > 0 and -1e-6 <= u <= 1 + 1e-6: r = min(r, t)
+            return r if r < 9 else 0.05
+        o = len(V)
+        for z in (z0 + 0.002, z0 - 0.012):
+            for i in range(40):
+                d = Vector((math.cos(2 * math.pi * i / 40), math.sin(2 * math.pi * i / 40))); q = c + d * (raggio(d) + 0.004); V.append((q.x, q.y, z))
+        F += [(o + i, o + (i + 1) % 40, o + 40 + (i + 1) % 40, o + 40 + i) for i in range(40)] + [tuple(o + i for i in range(39, -1, -1)), tuple(o + 40 + i for i in range(40))]
+        y0, y1 = min(p.y for p in P), max(p.y for p in P); L = y1 - y0
+        cx = lambda y: sum(p.x for p in P if abs(p.y - y) < 0.02) / max(1, sum(abs(p.y - y) < 0.02 for p in P))
+        for quota, incl, semi in ((0.27, 0.0, .009), (0.50, 0.35, .008), (0.80, 1.0, .008)):
+            y = y0 + L * quota; ce = Vector((cx(y), y, z0 + 0.012 + 0.045 * incl)); n1, o = 24, len(V)
+            for k in (-1, 1):
+                for i in range(n1 + 1):
+                    a = math.pi * i / n1 if incl < 1 else 2 * math.pi * i / n1
+                    d = Vector((math.cos(a), 0, math.sin(a))) if incl < 1 else Vector((math.cos(a), math.sin(a), 0.25 * math.sin(a)))
+                    lar = Vector((0, k * semi, 0)) if incl < 1 else Vector((0, 0, k * semi))
+                    hit = alb.ray_cast(ce + lar + d * 0.14, -d, 0.14)[0]
+                    V.append((hit + d * 0.0035) if hit else (ce + lar + d * 0.04))
+            F += [(o + i, o + i + 1, o + n1 + 2 + i, o + n1 + 1 + i) for i in range(n1)]
+    me = bpy.data.meshes.new('sandali'); me.from_pydata([tuple(v) for v in V], [], F)
+    ob = bpy.data.objects.new('sandali', me); bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons: p.use_smooth = len(p.vertices) == 4
+    me.materials.append(materiale('cuoio', lin((96, 62, 40)), 0.7)); me.materials[0].use_backface_culling = False
+    pesa(ob, base, rig, ('foot', 'ball', 'calf')); dico('sandali', len(V), 'vertici'); return ob
 
 
 def cintura(rig, base, mis):
@@ -207,7 +257,7 @@ def tunica(sp, base, rig):
     ws = [v.co for v in base.data.vertices if abs(v.co.z - zv) < 0.015 and abs(v.co.x) < 0.25]
     vx = max(abs(c.x) for c in ws); y0, y1 = min(c.y for c in ws), max(c.y for c in ws)
     cy, vy = (y0 + y1) / 2, (y1 - y0) / 2
-    zalto = spalla.z + 0.085; largo = gomito.x * 0.98; zorlo = sp['orlo'] * H / 1.7
+    zalto = spalla.z + 0.085; largo = gomito.x * 0.86; zorlo = sp['orlo'] * H / 1.7
     lungo = zalto - zorlo + 0.10                                # 10 cm in più: lo sbuffo sopra la cintura
     passo = 0.0125; nx = int(2 * largo / passo); nz = int(lungo / passo)
     collo = 0.105; bracc = 0.25                                 # mezza apertura del collo, altezza del giro manica
@@ -241,6 +291,8 @@ def tunica(sp, base, rig):
     originali = F; unisci = {b: a for a, b in cuci}
     F = [tuple(unisci.get(i, i) for i in f) for f in F]
     me = bpy.data.meshes.new('veste'); me.from_pydata(V, [], F)
+    riga = me.attributes.new('sotto', 'FLOAT', 'POINT')          # metri sotto il giro manica
+    for i in range(len(V)): riga.data[i].value = (i % ((nx + 1) * (nz + 1))) // (nx + 1) * passo - bracc
     ob = bpy.data.objects.new('veste', me); bpy.context.scene.collection.objects.link(ob)
     uv = me.uv_layers.new(name='UVMap')
     for p in me.polygons:
@@ -371,6 +423,9 @@ def alleggerisci(sp, veste, triangoli=7000, lato=1024):
     d = veste.modifiers.new('d', 'DECIMATE'); d.ratio = triangoli / (2 * len(veste.data.polygons))
     with bpy.context.temp_override(object=veste, active_object=veste): 
         bpy.ops.object.modifier_move_to_index(modifier='d', index=0); bpy.ops.object.modifier_apply(modifier='d')
+    # le UV del telaio si strappano dove la riduzione attraversa una cucitura
+    attivo(veste); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
     m = veste.data.materials[0]
     nor = cuoci(veste, 'NORMAL', lato, alta); ao = cuoci(veste, 'AO', lato, alta, 24)
     bpy.data.objects.remove(alta, do_unlink=True)
@@ -499,7 +554,7 @@ if __name__ == '__main__':
         bpy.context.view_layer.update()
         alleggerisci(sp, veste)
         collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
-        impasta(rig, base); esporta(rig, os.path.join(usc, arg[0] + '.glb'))
+        sandali(rig, base); impasta(rig, base); esporta(rig, os.path.join(usc, arg[0] + '.glb'))
         banco(); sc = bpy.context.scene
         sc.frame_set(21); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
         foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)
