@@ -1,7 +1,8 @@
 # =====================================================================
 # I PROTAGONISTI: poche figure molto curate, per i punti dove ci si ferma.
 #
-#   python protagonisti.py fornaio [--uscita cartella] [--prova]
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro [--uscita cartella]
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro [--uscita cartella] --finitura
 #
 # Gira con il modulo bpy (pip install bpy) o dentro Blender. Serve MPFB
 # (https://github.com/makehumancommunity/mpfb2) e il pacchetto CC0
@@ -38,7 +39,35 @@ CHI = {
                'head/head-square': 0.3, 'cheek/l-cheek-bones-incr': 0.3, 'cheek/r-cheek-bones-incr': 0.3,
                'forehead/forehead-scale-vert-decr': 0.2, 'eyes/l-eye-bag-incr': 0.35, 'eyes/r-eye-bag-incr': 0.35},
         pelle='old_caucasian_male', tinta=(0.76, 0.66, 0.56), capelli='short04', col_capelli=(0.17, 0.14, 0.115),
-        sopracciglia='eyebrow009', lana=(214, 202, 176), orlo=0.47),
+        sopracciglia='eyebrow009', lana=(214, 202, 176), orlo=0.47, gesto='impasta'),
+    'oste': dict(
+        macro={'gender': 1.0, 'age': 0.86, 'muscle': 0.42, 'weight': 0.86, 'proportions': 0.40, 'height': 0.42,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.90, 'african': 0.06, 'asian': 0.04}},
+        volto={'nose/nose-scale-horiz-incr': 0.5, 'nose/nose-volume-incr': 0.4, 'chin/chin-width-incr': 0.5,
+               'head/head-round': 0.5, 'cheek/l-cheek-volume-incr': 0.5, 'cheek/r-cheek-volume-incr': 0.5,
+               'eyes/l-eye-bag-incr': 0.3, 'eyes/r-eye-bag-incr': 0.3},
+        pelle='old_caucasian_male', tinta=(0.78, 0.66, 0.55), capelli='short02', col_capelli=(0.20, 0.17, 0.145),
+        sopracciglia='eyebrow010', lana=(190, 172, 140), orlo=0.45, largo=0.78, gesto='versa'),
+    'cliente': dict(
+        macro={'gender': 1.0, 'age': 0.66, 'muscle': 0.66, 'weight': 0.42, 'proportions': 0.55, 'height': 0.48,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.74, 'african': 0.20, 'asian': 0.06}},
+        volto={'nose/nose-hump-incr': 0.3, 'head/head-oval': 0.5, 'chin/chin-prominent-incr': 0.2,
+               'cheek/l-cheek-bones-incr': 0.4, 'cheek/r-cheek-bones-incr': 0.4},
+        pelle='middleage_caucasian_male', tinta=(0.66, 0.50, 0.39), capelli='short01', col_capelli=(0.055, 0.04, 0.032),
+        sopracciglia='eyebrow001', lana=(122, 92, 70), orlo=0.50, largo=0.78, gesto='attende'),
+    'fullone': dict(
+        macro={'gender': 1.0, 'age': 0.60, 'muscle': 0.60, 'weight': 0.34, 'proportions': 0.45, 'height': 0.36,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.62, 'african': 0.32, 'asian': 0.06}},
+        volto={'nose/nose-scale-horiz-incr': 0.3, 'head/head-oval': 0.4, 'cheek/l-cheek-bones-incr': 0.6, 'cheek/r-cheek-bones-incr': 0.6,
+               'eyes/l-eye-bag-incr': 0.4, 'eyes/r-eye-bag-incr': 0.4},
+        pelle='middleage_caucasian_male', tinta=(0.56, 0.41, 0.31), capelli='short02', col_capelli=(0.06, 0.045, 0.036),
+        sopracciglia='eyebrow006', lana=(176, 164, 140), orlo=0.60, largo=0.74, gesto='pesta', scalzo=True),
+    'fabbro': dict(
+        macro={'gender': 1.0, 'age': 0.74, 'muscle': 0.88, 'weight': 0.60, 'proportions': 0.52, 'height': 0.46,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.88, 'african': 0.08, 'asian': 0.04}},
+        volto={'head/head-square': 0.6, 'chin/chin-width-incr': 0.4, 'nose/nose-hump-incr': 0.4, 'forehead/forehead-scale-vert-decr': 0.2},
+        pelle='old_caucasian_male', tinta=(0.70, 0.56, 0.46), capelli='short04', col_capelli=(0.10, 0.08, 0.065),
+        sopracciglia='eyebrow009', lana=(112, 100, 86), orlo=0.48, largo=0.78, gesto='martella'),
 }
 
 T0 = time.time()
@@ -257,7 +286,7 @@ def tunica(sp, base, rig):
     ws = [v.co for v in base.data.vertices if abs(v.co.z - zv) < 0.015 and abs(v.co.x) < 0.25]
     vx = max(abs(c.x) for c in ws); y0, y1 = min(c.y for c in ws), max(c.y for c in ws)
     cy, vy = (y0 + y1) / 2, (y1 - y0) / 2
-    zalto = spalla.z + 0.085; largo = gomito.x * 0.86; zorlo = sp['orlo'] * H / 1.7
+    zalto = spalla.z + 0.085; largo = gomito.x * sp.get('largo', 0.86); zorlo = sp['orlo'] * H / 1.7
     lungo = zalto - zorlo + 0.10                                # 10 cm in più: lo sbuffo sopra la cintura
     passo = 0.0125; nx = int(2 * largo / passo); nz = int(lungo / passo)
     collo = 0.105; bracc = 0.25                                 # mezza apertura del collo, altezza del giro manica
@@ -443,12 +472,13 @@ def alleggerisci(sp, veste, triangoli=7000, lato=1024):
     dico('veste leggera', len(veste.data.polygons), 'triangoli')
 
 
-def orienta_mano(rig, l, verso, lato):
-    """dita verso «verso», palmo in basso: il pollice guarda il centro"""
+def orienta_mano(rig, l, verso, lato, pollice=None):
+    """dita verso «verso»; il pollice guarda il centro (palmo in basso) o dove
+    dice «pollice»"""
     gira(rig, 'hand_' + l, verso)
     pb = rig.pose.bones; asse = Vector(verso).normalized()
     ora = pb['index_01_' + l].head - pb['pinky_01_' + l].head; ora = (ora - asse * ora.dot(asse)).normalized()
-    vuole = Vector((-lato, 0, 0)); vuole = (vuole - asse * vuole.dot(asse)).normalized()
+    vuole = Vector(pollice or (-lato, 0, 0)); vuole = (vuole - asse * vuole.dot(asse)).normalized()
     ang = ora.angle(vuole) * (1 if ora.cross(vuole).dot(asse) > 0 else -1); h = pb['hand_' + l]
     h.matrix = Matrix.Translation(h.head) @ Matrix.Rotation(ang, 4, asse) @ Matrix.Translation(-h.head) @ h.matrix
     bpy.context.view_layer.update()
@@ -462,6 +492,201 @@ def braccio(rig, l, lato, polso, gomito_verso):
     x = (a * a + d * d - b * b) / (2 * d); h = math.sqrt(max(0, a * a - x * x))
     q = Vector(gomito_verso); q = (q - u * q.dot(u)).normalized(); G = A + u * x + q * h
     gira(rig, 'upperarm_' + l, G - A); gira(rig, 'lowerarm_' + l, A + u * d - pb['lowerarm_' + l].head)
+
+
+def piedi(rig, sposta=None):
+    """i piedi restano a terra dov'erano, qualunque cosa faccia il bacino;
+    sposta = {'l': (x, y, z)} per alzarne uno"""
+    pb = rig.pose.bones
+    for l in 'lr':
+        A = pb['thigh_' + l].head.copy(); P = rig.data.bones['foot_' + l].head_local + Vector((sposta or {}).get(l, (0, 0, 0))); a, b = pb['thigh_' + l].length, pb['calf_' + l].length
+        v = P - A; d = min(v.length, (a + b) * 0.999); u = v.normalized(); x = (a * a + d * d - b * b) / (2 * d); hh = math.sqrt(max(0, a * a - x * x))
+        q = Vector((0, -1, 0)); q = (q - u * q.dot(u)).normalized(); K = A + u * x + q * hh
+        gira(rig, 'thigh_' + l, K - A); gira(rig, 'calf_' + l, P - pb['calf_' + l].head)
+        pb['foot_' + l].matrix = Matrix.Translation(pb['foot_' + l].head) @ rig.data.bones['foot_' + l].matrix_local.to_3x3().to_4x4(); bpy.context.view_layer.update()
+
+
+def ruota(rig, osso, *giri):
+    """ruota l'osso attorno alla sua testa: coppie (gradi, asse del mondo)"""
+    b = rig.pose.bones[osso]; h = b.head.copy(); R = Matrix.Identity(4)
+    for g, asse in giri: R = R @ Matrix.Rotation(math.radians(g), 4, asse)
+    b.matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ b.matrix; bpy.context.view_layer.update()
+
+
+def chiudi(rig, l, lato, gradi, pollice):
+    """piega le dita, ogni falange dello stesso angolo"""
+    pb = rig.pose.bones
+    for b in [b for b in pb if b.name.endswith('_' + l) and b.name.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb')]:
+        asse = (pb['pinky_01_' + l].head - pb['index_01_' + l].head).normalized() * lato
+        ruota(rig, b.name, (pollice if b.name.startswith('thumb') else gradi, asse))
+
+
+def anima(rig, nome, durata, posa, fps=24, passo=2):
+    """scrive il gesto: posa(k) mette lo scheletro in posa, k da 0 a 1"""
+    sc = bpy.context.scene; sc.render.fps = fps; n = round(fps * durata); sc.frame_start, sc.frame_end = 0, n
+    rig.animation_data_clear(); pb = rig.pose.bones; vis = [m for o in rig.children for m in o.modifiers]
+    for m in vis: m.show_viewport = False
+    for f in range(0, n + 1, passo):
+        for b in pb: b.matrix_basis = Matrix()
+        bpy.context.view_layer.update(); posa((f % n) / n)
+        for b in pb:
+            b.rotation_mode = 'QUATERNION'; b.keyframe_insert('rotation_quaternion', frame=f)
+            if b.name == 'pelvis': b.keyframe_insert('location', frame=f)
+    rig.animation_data.action.name = nome
+    for m in vis: m.show_viewport = True
+    dico('gesto', nome, n, 'fotogrammi')
+
+
+def busto(rig, k, avanti, guarda, giro=0):
+    """respiro e peso da una gamba all'altra, schiena piegata, testa girata;
+    guarda = (gradi in basso, gradi verso la propria sinistra)"""
+    pb = rig.pose.bones; t = 2 * math.pi * k
+    pb['pelvis'].matrix = Matrix.Translation((0.010 * math.sin(t), -0.006 * math.cos(t), -0.004)) @ pb['pelvis'].matrix; bpy.context.view_layer.update()
+    for o in ('spine_01', 'spine_02', 'spine_03'): ruota(rig, o, (avanti / 3 + 0.5 * math.sin(2 * t), 'X'), (giro / 3, 'Z'))
+    ruota(rig, 'neck_01', (guarda[0] * 0.4 - avanti * 0.4, 'X'), (guarda[1] * 0.4, 'Z'))
+    ruota(rig, 'head', (guarda[0] * 0.6 - avanti * 0.4, 'X'), (guarda[1] * 0.6, 'Z'))
+    piedi(rig)
+
+
+def tappe(k, *punti):
+    """valore fra le tappe (k, valore), con partenze e arrivi morbidi"""
+    for (a, x), (b, y) in zip(punti, punti[1:]):
+        if a <= k <= b:
+            m = smooth(a, b, k)
+            return Vector(x).lerp(Vector(y), m) if hasattr(x, '__len__') else x + (y - x) * m
+    return punti[-1][1]
+
+
+def vaso(nome, profilo, colore, n=28, ansa=None):
+    """un recipiente tornito (raggio, altezza), con l'ansa sul lato −x"""
+    V = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in profilo for i in range(n)]
+    F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(profilo) - 1) for i in range(n)]
+    if ansa:
+        (z0, z1, sporge, r0), m, o = ansa, 12, len(V)
+        for j in range(m + 1):
+            a = math.pi * j / m; c = Vector((-r0 - sporge * math.sin(a) ** 0.7, 0, z0 + (z1 - z0) * (0.5 - 0.5 * math.cos(a))))
+            d = Vector((-math.cos(a), 0, math.sin(a) + 1e-3)).normalized(); lato = Vector((0, 1, 0)); su = d.cross(lato)
+            V += [tuple(c + lato * 0.009 * math.cos(2 * math.pi * i / 8) + su * 0.005 * math.sin(2 * math.pi * i / 8)) for i in range(8)]
+        F += [(o + j * 8 + i, o + j * 8 + (i + 1) % 8, o + (j + 1) * 8 + (i + 1) % 8, o + (j + 1) * 8 + i) for j in range(m) for i in range(8)]
+    me = bpy.data.meshes.new(nome); me.from_pydata(V, [], F); ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    me.materials.append(materiale(nome, lin(colore), 0.75)); return ob
+
+
+def impugna(rig, ob, osso, posto):
+    """lega un oggetto rigido a un osso: «posto» è dove sta adesso, in posa"""
+    M = rig.data.bones[osso].matrix_local @ rig.pose.bones[osso].matrix.inverted() @ posto
+    ob.data.transform(M); g = ob.vertex_groups.new(name=osso); g.add(list(range(len(ob.data.vertices))), 1.0, 'REPLACE')
+    ob.parent = rig; md = ob.modifiers.new('scheletro', 'ARMATURE'); md.object = rig
+
+
+# la coppa sul bancone, nel sistema dell'oste (che guarda −y)
+COPPA = Vector((0.085, -0.50, 0.95))
+
+
+def versa(rig, base):
+    """L'oste alza la brocca, versa nella coppa, la posa e guarda il cliente.
+    Scritto a mano [regia]; brocca e coppa sono forme comuni [ipotesi]."""
+    posa_, alto = Vector((-0.235, -0.44, 1.07)), Vector((-0.035, -0.50, 1.195))
+    def in_posa(k):
+        g = tappe(k, (0, posa_), (0.14, posa_), (0.30, alto), (0.66, alto), (0.82, posa_), (1, posa_))
+        inclina = tappe(k, (0, 0.0), (0.24, 0.0), (0.38, 72.0), (0.56, 80.0), (0.68, 0.0), (1, 0.0))
+        giu = tappe(k, (0, 2.0), (0.10, 2.0), (0.24, 24.0), (0.68, 26.0), (0.86, 2.0), (1, 2.0))
+        busto(rig, k, 5 + giu * 0.12, (giu, tappe(k, (0, 0.0), (0.24, 4.0), (0.68, 4.0), (0.86, 0.0), (1, 0.0))))
+        a = math.radians(inclina); su = Vector((math.sin(a), 0, math.cos(a)))
+        # la presa sta fra il palmo e le dita: il polso è 9 cm più indietro
+        mano = Vector((0.16, -1, -0.05)).normalized(); palmo = su.cross(mano).normalized()
+        if palmo.x * math.cos(a) - palmo.z * math.sin(a) < 0: palmo = -palmo
+        braccio(rig, 'r', -1, g - mano * 0.085 - palmo * 0.030, (-0.75, 0.35, -0.6)); orienta_mano(rig, 'r', mano, -1, su); chiudi(rig, 'r', -1, 58, 24)
+        m2 = Vector((-0.10, -1, -0.10)).normalized()
+        braccio(rig, 'l', 1, COPPA + Vector((0.080, 0.080, 0.045)), (0.75, 0.35, -0.6)); orienta_mano(rig, 'l', m2, 1, (0.1, 0, 1)); chiudi(rig, 'l', 1, 30, 10)
+        return g, su
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); g, _ = in_posa(0)
+    brocca = vaso('brocca', [(0, .002), (.036, 0), (.040, .004), (.060, .045), (.066, .085), (.056, .125), (.034, .155), (.032, .172), (.042, .192), (.044, .196), (.039, .193), (.028, .170), (.030, .150)], (168, 98, 62), ansa=(0.07, 0.175, 0.045, 0.045))
+    impugna(rig, brocca, 'hand_r', Matrix.Translation(g + Vector((0.084, 0, -0.12))))
+    coppa = vaso('coppa', [(0, .004), (.022, 0), (.024, .008), (.036, .028), (.043, .060), (.044, .064), (.041, .062), (.033, .030), (0, .014)], (176, 84, 54))
+    radice = next(b.name for b in rig.data.bones if not b.parent); impugna(rig, coppa, radice, Matrix.Translation(COPPA))
+    vino = vaso('vino', [(0, .047), (.0375, .0465)], (72, 14, 20)); impugna(rig, vino, radice, Matrix.Translation(COPPA)); vino.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.12
+    anima(rig, 'versa', 7.0, in_posa)
+
+
+def attende(rig, base):
+    """Il cliente aspetta: una mano sul bancone, guarda la coppa, l'oste, la
+    strada. Scritto a mano [regia]."""
+    def in_posa(k):
+        su = tappe(k, (0, 16.0), (0.30, 18.0), (0.38, 1.0), (0.58, 0.0), (0.66, 4.0), (0.84, 4.0), (0.94, 16.0), (1, 16.0))
+        lato = tappe(k, (0, 0.0), (0.58, 0.0), (0.68, 34.0), (0.82, 30.0), (0.94, 0.0), (1, 0.0))
+        busto(rig, k, 4, (su, lato), lato * 0.12)
+        braccio(rig, 'l', 1, (0.20, -0.42, 0.968), (0.8, 0.45, -0.45))
+        batte = 5 * max(0, math.sin(2 * math.pi * 12 * k)) if 0.10 < k < 0.27 else 0     # le dita tamburellano
+        orienta_mano(rig, 'l', (-0.30, -1, -0.10), 1); chiudi(rig, 'l', 1, 6 + batte, 4)
+        spalla = rig.pose.bones['upperarm_r'].head
+        braccio(rig, 'r', -1, spalla + Vector((-0.085, -0.06, -0.50)), (-0.3, 0.9, 0)); orienta_mano(rig, 'r', (0.04, -0.12, -1), -1, (0.25, -1, 0)); chiudi(rig, 'r', -1, 17, 9)
+    anima(rig, 'attende', 9.0, in_posa)
+
+
+def pesta(rig, base):
+    """Il fullone pesta i panni nella vaschetta, un piede dopo l'altro, con le
+    mani sui muretti ai lati. Scritto a mano [regia]."""
+    def in_posa(k):
+        t = 2 * math.pi * k; pb = rig.pose.bones; s = math.sin(t)
+        pb['pelvis'].matrix = Matrix.Translation((0.035 * s, -0.02, -0.045 + 0.018 * abs(s))) @ pb['pelvis'].matrix; bpy.context.view_layer.update()
+        ruota(rig, 'spine_01', (5, 'X'), (-3 * s, 'Y'), (3 * s, 'Z')); ruota(rig, 'spine_02', (4, 'X')); ruota(rig, 'spine_03', (3, 'X'), (2.5 * s, 'Y'))
+        ruota(rig, 'neck_01', (4, 'X')); ruota(rig, 'head', (10 + 2 * math.cos(2 * t), 'X'), (5 * math.sin(t), 'Z'))
+        # peso a sinistra (+x): si alza il destro, e viceversa
+        su = lambda v: 0.17 * max(0, v) ** 0.8
+        piedi(rig, {'r': (0, -0.05 * max(0, s), su(s)), 'l': (0, -0.05 * max(0, -s), su(-s))})
+        for l, lato in (('l', 1), ('r', -1)):
+            braccio(rig, l, lato, (lato * 0.43, -0.13, 1.005), (lato * 0.5, 0.8, 0.0)); orienta_mano(rig, l, (lato * 0.25, -1, -0.30), lato); chiudi(rig, l, lato, 20, 10)
+    anima(rig, 'pesta', 1.7, in_posa)
+
+
+# dove il ferro sta sull'incudine, nel sistema del fabbro (che guarda −y)
+FERRO = Vector((-0.04, -0.50, 0.80))
+
+
+def martella(rig, base):
+    """Tre colpi, poi il fabbro gira il ferro e lo guarda. Scritto a mano
+    [regia]; martello e tenaglia sono forme comuni [ipotesi]."""
+    colpi = (0.14, 0.36, 0.58)
+    def in_posa(k):
+        # quota del martello: sale piano, cade in fretta, rimbalza
+        su = 0.0
+        for c in colpi:
+            if c - 0.13 <= k <= c: su = max(su, smooth(c - 0.13, c - 0.05, k) * (1 - smooth(c - 0.045, c, k)))
+            elif c < k < c + 0.05: su = max(su, 0.12 * math.sin(math.pi * (k - c) / 0.05))
+        riposo = tappe(k, (0, 0.0), (0.64, 0.0), (0.74, 1.0), (0.90, 1.0), (1, 0.0))
+        su = max(su, 0.16 * riposo); gira_ = 40 * riposo
+        busto(rig, k, 13 - 6 * su, (24, 0), -8 * su)
+        a = math.radians(4 + 62 * su); dir_ = Vector((0.10, -math.cos(a), math.sin(a))).normalized()       # il manico, dalla mano alla testa
+        g = Vector((-0.07, -0.31, 0.875)) + Vector((-0.07, 0.10, 0.36)) * su
+        # il manico passa nel pugno: pollice verso la testa del martello
+        avambr = Vector((0.55, -0.55, -0.30 + 0.5 * su)); avambr = (avambr - dir_ * avambr.dot(dir_)).normalized(); palmo = dir_.cross(avambr).normalized()
+        braccio(rig, 'r', -1, g - avambr * 0.085 - palmo * 0.028, (-0.8, 0.5, -0.4)); orienta_mano(rig, 'r', avambr, -1, dir_); chiudi(rig, 'r', -1, 66, 30)
+        g2 = Vector((0.20, -0.26, 0.86)); d2 = (FERRO - g2).normalized()                                  # la tenaglia, tenuta con la sinistra
+        av2 = Vector((-0.10, -0.45, -0.90)).normalized(); p2 = av2.cross(d2).normalized()
+        q = Matrix.Rotation(math.radians(gira_), 3, d2); av2 = q @ av2; p2 = q @ p2
+        braccio(rig, 'l', 1, g2 - av2 * 0.085 - p2 * 0.028, (0.8, 0.5, -0.4)); orienta_mano(rig, 'l', av2, 1, d2); chiudi(rig, 'l', 1, 62, 28)
+        return g, dir_, g2, d2
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); g, d, g2, d2 = in_posa(0.14)
+    def asse(p, z, x=(0, 0, 1)):                                  # sistema con z lungo il manico e x verso il basso
+        z = Vector(z).normalized(); x = Vector(x); x = (x - z * x.dot(z)).normalized(); y = z.cross(x)
+        return Matrix.Translation(p) @ Matrix((x, y, z)).transposed().to_4x4()
+    manico = vaso('manico', [(0, -.11), (.013, -.11), (.014, 0), (.012, .20), (0, .20)], (118, 84, 54), 10); impugna(rig, manico, 'hand_r', asse(g, d))
+    testa = vaso('testa', [(0, -.055), (.021, -.055), (.024, -.045), (.021, 0), (.024, .045), (.021, .055), (0, .055)], (70, 68, 66), 8)
+    testa.data.transform(Matrix.Translation((0, 0, 0.185)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')); impugna(rig, testa, 'hand_r', asse(g, d))
+    L = (FERRO - g2).length
+    for k in (-1, 1):
+        t = vaso('tenaglia', [(0, -.10), (.006, -.10), (.006, 0), (.007, L * .72), (.005, L), (0, L)], (62, 60, 58), 8)
+        for v in t.data.vertices: v.co.y += k * (0.011 if v.co.z < L * 0.6 else 0.011 * (1 - 1.6 * (v.co.z / L - 0.6)))
+        impugna(rig, t, 'hand_l', asse(g2, d2))
+    ferro = vaso('rovente', [(0, L - .03), (.011, L - .03), (.011, L + .13), (0, L + .13)], (255, 110, 30), 6); impugna(rig, ferro, 'hand_l', asse(g2, d2))
+    b = ferro.data.materials[0].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1, 0.18, 0.03, 1); b.inputs['Emission Strength'].default_value = 1.0
+    print('TESTA', [round(x, 3) for x in (asse(g, d) @ Vector((-0.055, 0, 0.185)))])
+    anima(rig, 'martella', 3.6, in_posa, passo=1)
 
 
 def impasta(rig, base, piano=0.86, fps=24, durata=1.75):
@@ -483,13 +708,8 @@ def impasta(rig, base, piano=0.86, fps=24, durata=1.75):
             pb[o].matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ pb[o].matrix; bpy.context.view_layer.update()
         h = pb['head'].head.copy(); R = Matrix.Rotation(math.radians(5 - 4 * sp_), 4, 'X')
         pb['head'].matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ pb['head'].matrix; bpy.context.view_layer.update()
-        # i piedi restano a terra
+        piedi(rig)
         for l, s in (('l', 1), ('r', -1)):
-            A = pb['thigh_' + l].head.copy(); P = rig.data.bones['foot_' + l].head_local.copy(); a, b = pb['thigh_' + l].length, pb['calf_' + l].length
-            v = P - A; d = min(v.length, (a + b) * 0.999); u = v.normalized(); x = (a * a + d * d - b * b) / (2 * d); hh = math.sqrt(max(0, a * a - x * x))
-            q = Vector((0, -1, 0)); q = (q - u * q.dot(u)).normalized(); K = A + u * x + q * hh
-            gira(rig, 'thigh_' + l, K - A); gira(rig, 'calf_' + l, P - pb['calf_' + l].head)
-            pb['foot_' + l].matrix = Matrix.Translation(pb['foot_' + l].head) @ rig.data.bones['foot_' + l].matrix_local.to_3x3().to_4x4(); bpy.context.view_layer.update()
             fase = 0.5 - 0.5 * math.cos(t - (0 if s > 0 else 0.35))
             polso = (s * (0.115 - 0.02 * fase), -0.30 - 0.15 * fase, piano + 0.125 - 0.035 * fase + 0.03 * max(0, -math.sin(t)))
             braccio(rig, l, s, polso, (s * 0.8, 0.5, -0.5))
@@ -506,24 +726,25 @@ def impasta(rig, base, piano=0.86, fps=24, durata=1.75):
     dico('gesto', n, 'fotogrammi')
 
 
-def banco(piano=0.86):
+def banco(piano=0.86, con_pasta=True):
     """solo per le foto: il piano e la pasta"""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.62, piano - 0.03)); o = bpy.context.object; o.scale = (1.5, 0.62, 0.06)
     o.data.materials.append(materiale('legno', lin((120, 88, 58)), 0.7))
+    if not con_pasta: return [o]
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, -0.50, piano + 0.024), segments=48, ring_count=24); p = bpy.context.object; p.scale = (0.19, 0.12, 0.036)
     d = p.modifiers.new('n', 'DISPLACE'); d.texture = bpy.data.textures.new('n', 'CLOUDS'); d.texture.noise_scale = 0.9; d.strength = 0.25
     for f in p.data.polygons: f.use_smooth = True
     p.data.materials.append(materiale('pasta', lin((232, 214, 176)), 0.6)); return [o, p]
 
 
-def esporta(rig, file):
+def esporta(rig, file, passo=1):
     for im in bpy.data.images:
         if not im.size[0]: continue
         k = im.name.lower(); lato = 1024 if any(x in k for x in ('corpo', 'veste', 'caucasian', 'diffuse')) and 'brow' not in k and 'short' not in k else 512 if 'short' in k or 'hair' in k else 256
         if max(im.size) > lato: im.scale(lato, lato)
     attivo(*rig.children, rig)
     bpy.ops.export_scene.gltf(filepath=file, export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_yup=True,
-                              export_image_format='WEBP', export_image_quality=82, export_animation_mode='ACTIONS', export_optimize_animation_size=True)
+                              export_image_format='WEBP', export_image_quality=82, export_animation_mode='ACTIONS', export_frame_step=passo, export_optimize_animation_size=True)
     tri = sum(len(p.vertices) - 2 for o in rig.children if o.type == 'MESH' for p in o.data.polygons)
     dico('GLB', round(os.path.getsize(file) / 1024), 'kB', tri, 'triangoli', len(rig.data.bones), 'ossa')
 
@@ -554,8 +775,11 @@ if __name__ == '__main__':
         bpy.context.view_layer.update()
         alleggerisci(sp, veste)
         collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
-        sandali(rig, base); impasta(rig, base); esporta(rig, os.path.join(usc, arg[0] + '.glb'))
-        banco(); sc = bpy.context.scene
-        sc.frame_set(21); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
+        if not sp.get('scalzo'): sandali(rig, base)
+        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'martella': martella}[g](rig, base)
+        esporta(rig, os.path.join(usc, arg[0] + '.glb'), 1 if g in ('impasta', 'martella') else 2)
+        sc = bpy.context.scene; n = sc.frame_end
+        if g not in ('pesta', 'martella'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
+        sc.frame_set(21 if g == 'impasta' else int(n * 0.5)); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
         foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)
         sc.frame_set(3); foto(os.path.join(usc, 'volto.png'), (0.42, -1.25, 1.58), (0, -0.16, 1.45), 560, 640, 24, 75)
