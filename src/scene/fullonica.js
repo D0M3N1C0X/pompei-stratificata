@@ -45,6 +45,7 @@ export const MURI = [
 ];
 // coperti il vestibolo e i lati dell'atrio; aperti il compluvio e il giardino
 export const TETTI = [[-0.3, -0.3, 8.3, 5.6], [-0.3, 5.6, 2.3, 8.8], [5.5, 5.6, 8.3, 8.8], [-0.3, 8.8, 8.3, 12.1]];
+const PILASTRI = [0.95, 2.65, 4.35].map(x => [x, 12.5]);        // del portico: il passaggio resta a levante
 const GIARE = [[0.85, 9.4], [0.85, 10.2], [1.55, 10.75]];
 export const INGOMBRI = [
   ...MURI,
@@ -53,6 +54,7 @@ export const INGOMBRI = [
   [M, FONDO.z0, W - M, D - M],
   [5.9, 13.1, W - M, 15.6],
   [PRESSA.x - 0.75, PRESSA.z - 0.45, PRESSA.x + 0.75, PRESSA.z + 0.45],
+  ...PILASTRI.map(([x, z]) => [x - 0.2, z - 0.2, x + 0.2, z + 0.2]),
   ...GIARE.map(([x, z]) => [x - 0.32, z - 0.32, x + 0.32, z + 0.32])
 ];
 
@@ -102,7 +104,8 @@ export function creaFullonica(x0, z0, scala, clip){
   RISCIACQUO.forEach(([a, b], i) => vasca(pietra, a, FONDO.z0, b + (i < 2 ? 0.2 : 0), FONDO.z1, FONDO.h + i * 0.06, 0.2, 0.2, 40 + i * 12));
   for(let i = 0; i < 3; i++) pietra.push(pezzo(scatola(1.2, 0.24 * (i + 1), 0.3), PIETRA, 1.5, 0.12 * (i + 1), FONDO.z0 - 0.75 + i * 0.3, { seme: 80 + i }));   // i gradini
   for(const [i, [x, z]] of VASCHETTE.entries()) vasca(pietra, x, z, x + 1.3, z + 1.16, MURETTO, 0.15, PIANO, 90 + i * 12, 0.42);
-  for(let i = 0; i < 3; i++) pietra.push(pezzo(tornio([[0.17, 0], [0.19, 0.1], [0.16, 0.3], [0.16, 2.5], [0.20, 2.62], [0.22, 2.75], [0, 2.75]], 18), 0xcdbb98, 1.0 + i * 1.9, 0, 12.5, { seme: 110 + i }));   // i pilastri del portico
+  PILASTRI.forEach(([x, z], i) => pietra.push(pezzo(scatola(0.36, 2.6, 0.36), 0xcdbb98, x, 1.3, z, { seme: 110 + i }), pezzo(scatola(0.46, 0.12, 0.46), PIETRA, x, 2.66, z, { seme: 114 + i }), pezzo(scatola(0.42, 0.14, 0.42), PIETRA, x, 0.07, z, { seme: 117 + i })));
+  pietra.push(pezzo(scatola(4.3, 0.18, 0.24), 0x6b4b32, 2.55, 2.81, 12.5, { seme: 120 }));                   // l'architrave
 
   // la pressa: due montanti, la vite, il piano mobile sui panni piegati
   const { x: px, z: pz } = PRESSA;
