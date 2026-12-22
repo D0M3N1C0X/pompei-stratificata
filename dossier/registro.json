@@ -1,0 +1,348 @@
+{
+  "_come": "La fonte del Registro nei due dossier: si modifica qui, poi node scripts/registro.js. «codice» conta le etichette [ipotesi], [disegno], [regia]… che la voce copre, file per file: check-build.js le confronta con src/.",
+  "voci": [
+    {
+      "id": "panificio",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "Il panificio di Popidio Prisco (VII.2.22) e il fornaio al lavoro",
+        "en": "The bakery of Popidius Priscus (VII.2.22) and the baker at work"
+      },
+      "testo": {
+        "it": "Dalle fonti: quattro macine in fila su un lastricato di basalto, costruite forse in una fase sola, il forno in fondo, l'impastatrice di pietra con la lama, gli appoggi di un bancone sul muro (Monteix, Aho, Delvigne-Ryrko, Watel, «Pompéi, Pistrina», <em>Chronique</em> dell'École française de Rome, 2015, letta su pompeiiinpictures.com; Mau 1886, p. 47, citato da lì). <strong>Ipotesi</strong>: il lotto di 10 × 20 m, preso da una casa del generatore, e tutte le misure, perché il rilievo in scala 1:100 non è stato letto; la forma del forno, gli scaffali, l'intonaco, la parte coperta e quella a cielo aperto. La porta dà su Via della Fortuna e non sul Vicolo Storto, che nella scena non c'è; l'impastatrice, che aveva una stanza sua, sta nella stessa sala: regia. Il fornaio è una figura di Blender (<code>strumenti/blender/protagonisti.py</code>; corpo, pelle e capelli MakeHuman, CC0): volto, corporatura, tunica di lana e sandali sono ipotesi, il gesto dell'impasto è scritto a mano, regia. Gli 81 pani nel forno chiuso sono del panificio di Modesto, VII.1.36, non di questo.",
+        "en": "From the sources: four millstones in a row on a basalt paving, perhaps built in a single phase, the oven at the back, the stone kneading machine with its blade, the supports of a counter against the wall (Monteix, Aho, Delvigne-Ryrko, Watel, “Pompéi, Pistrina”, <em>Chronique</em> of the École française de Rome, 2015, read on pompeiiinpictures.com; Mau 1886, p. 47, cited from there). <strong>Hypothesis</strong>: the 10 × 20 m plot, taken from a house of the generator, and all the measurements, because the 1:100 survey has not been read; the shape of the oven, the shelves, the plaster, which part is roofed and which open to the sky. The door opens onto Via della Fortuna and not Vicolo Storto, which is not in the scene; the kneading machine, which had a room of its own, stands in the same hall: staging. The baker is a Blender figure (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): face, build, woollen tunic and sandals are hypotheses, the kneading gesture is written by hand, staging. The 81 loaves in the closed oven belong to the bakery of Modestus, VII.1.36, not to this one."
+      },
+      "codice": {
+        "src/app.js": {
+          "ipotesi": 1
+        },
+        "src/scene/panificio.js": {
+          "ipotesi": 2,
+          "regia": 1
+        }
+      }
+    },
+    {
+      "id": "case",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "Case, botteghe, atri e peristili di Pompei",
+        "en": "Houses, shops, atria and peristyles at Pompeii"
+      },
+      "testo": {
+        "it": "Elementi tipici della casa pompeiana aggiunti alle case del generatore, che <strong>non sono rilevate</strong>: 276 botteghe con il bancone (apertura di 2,4 × 2,8 m, bancone alto 95 cm), uno zoccolo dipinto alto 1 m (dal 15 novembre 2026 anche sui muri delle tre case con la pianta, Fauno, Vettii e Menandro, finché la città è intera; lì gli spazi sotto i 50 m² ricavati dalla pianta hanno il tetto e un pavimento di cocciopesto, i più grandi restano aperti; i quattro atri con l'impluvio disegnato da Mau, due nel Fauno e due nei Vettii, hanno il tetto con il compluvio e la vasca, misurata sul disegno; gli altri atri restano aperti, anche se erano coperti). Finestre di 70 × 90 cm, colonne di 40 cm alte 3 m ogni 3 m nei peristili. Misure, frequenze e posizioni non vengono da una fonte. Le case del generatore sono larghe 8–18 m e profonde 12–24 m. Le tre case con la pianta stanno nell'isolato giusto, ma il posto esatto è approssimato, perché la griglia delle vie nella scena è raddrizzata.",
+        "en": "Typical features of the Pompeian house added to the generator's houses, which <strong>are not surveyed</strong>: 276 shops with a counter (opening 2.4 × 2.8 m, counter 95 cm high), a painted dado 1 m high (since 15 November 2026 also on the walls of the three houses with a plan, Faun, Vettii and Menander, while the city is intact; there the spaces under 50 m² derived from the plan have a roof and a cocciopesto floor, and the larger ones stay open; the four atria with the impluvium drawn by Mau, two in the Faun and two in the Vettii, have a roof with the compluvium and the basin, measured on the drawing; the other atria stay open, although they were roofed). Windows of 70 × 90 cm, columns of 40 cm, 3 m tall, every 3 m in the peristyles. Measurements, frequencies and positions do not come from a source. The generator's houses are 8–18 m wide and 12–24 m deep. The three houses with a plan stand in the right block, but their exact place is approximate, because the street grid in the scene is straightened."
+      },
+      "codice": {
+        "src/app.js": {
+          "ipotesi": 9,
+          "disegno": 2,
+          "approssimato": 1
+        }
+      }
+    },
+    {
+      "id": "strade",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "Vie, marciapiedi e attraversamenti",
+        "en": "Streets, pavements and crossings"
+      },
+      "testo": {
+        "it": "A Pompei le larghezze delle vie principali vengono da Mau (1899); quelle delle minori stanno fra i 10 e i 20 piedi che Mau dà per tutte le altre, ma il valore di ciascuna, i marciapiedi e la larghezza dei cordoli non sono misurati. I marciapiedi di Via dell'Abbondanza, circa 2 m per lato, sono un'interpretazione delle misure di Wölfle (2011); il suo cordolo di 55 cm è da verificare. Le pietre per attraversare, 1,0 × 0,55 m, stanno agli incroci: misura e posizione esatta sono ipotesi. A Ercolano le larghezze sono misurate sulla pianta; i marciapiedi di 1 m, alti 30 cm, no.",
+        "en": "At Pompeii the widths of the main streets come from Mau (1899); those of the minor ones lie within the 10 to 20 feet that Mau gives for all the others, but the value of each, the pavements and the width of the kerbs are not measured. The pavements of Via dell'Abbondanza, about 2 m on each side, are an interpretation of Wölfle's measurements (2011); its 55 cm kerb is still to be verified. The stepping stones, 1.0 × 0.55 m, stand at the crossings: size and exact position are hypotheses. At Herculaneum the widths are measured on the plan; the 1 m pavements, 30 cm high, are not."
+      },
+      "codice": {
+        "src/app.js": {
+          "ipotesi": 3,
+          "interpretazione": 1,
+          "da verificare": 2
+        },
+        "src/ercolano-pianta.js": {
+          "ipotesi": 1
+        }
+      }
+    },
+    {
+      "id": "ercolano-citta",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "Muri, botteghe e fontane di Ercolano",
+        "en": "Walls, shops and fountains at Herculaneum"
+      },
+      "testo": {
+        "it": "A Ercolano, nel 79, le 12 botteghe con il nome in OpenStreetMap hanno lo stesso vano e lo stesso bancone, sul lato verso la via, e la gente vi si ferma: il posto viene dalla pianta, misure e forma del bancone no. Le 6 fontane pubbliche di Ercolano stanno agli incroci fra cardini e decumani, come a Pompei: posto e misure sono ipotesi, la pianta OSM non le segna. Ogni lato della pianta è un muro di 45 cm: alto 4 m quando la città è intera, 2,5–5 m senza tetto oggi. Gli edifici moderni sono alti 9,6 m dove OpenStreetMap non dà il numero dei piani.",
+        "en": "At Herculaneum, in 79, the 12 shops named in OpenStreetMap have the same opening and counter, on the side facing the street, and people stop there: the position comes from the plan, the counter's size and shape do not. The 6 public fountains of Herculaneum stand at the crossings of cardines and decumani, as at Pompeii: position and size are hypotheses, the OSM plan does not mark them. Every side of the plan is a 45 cm wall: 4 m high while the city is intact, 2.5–5 m without a roof today. Modern buildings are 9.6 m high where OpenStreetMap does not give the number of floors."
+      },
+      "codice": {
+        "src/ercolano-pianta.js": {
+          "ipotesi": 4
+        }
+      }
+    },
+    {
+      "id": "mercato",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-01",
+      "titolo": {
+        "it": "Il mercato nel foro",
+        "en": "The market in the forum"
+      },
+      "testo": {
+        "it": "La vigilia, nel foro, 13 banchi per lato con merci e teli, sul modello del fregio del foro dai Praedia di Giulia Felice: posto, numero e misure sono ipotesi.",
+        "en": "On the eve, in the forum, 13 stalls on each side with goods and awnings, modelled on the forum frieze from the Praedia of Julia Felix: place, number and measurements are hypothesis."
+      },
+      "codice": {
+        "src/app.js": {
+          "ipotesi": 1
+        }
+      }
+    },
+    {
+      "id": "mare-barche",
+      "livello": "disegno",
+      "aggiornata": "2026-12-01",
+      "titolo": {
+        "it": "Il mare e le barche di Ercolano",
+        "en": "The sea and the boats at Herculaneum"
+      },
+      "testo": {
+        "it": "Il mare del 79 davanti alla spiaggia di Ercolano arriva all'orizzonte, con onda lunga, increspatura e schiuma sulla battigia: la linea di costa è quella di prima, il resto è disegno. A Ercolano, nel 79, tre barche tirate in secco sulla spiaggia antica hanno la misura della barca trovata lì nel 1982, circa 9 m per 2,2: posto, numero e forma sono disegno.",
+        "en": "The sea of 79 in front of the beach of Herculaneum reaches the horizon, with swell, ripples and foam on the shoreline: the coastline is the one used before, the rest is a design choice. At Herculaneum, in 79, three boats pulled up on the ancient beach have the size of the boat found there in 1982, about 9 m by 2.2: place, number and shape are design."
+      },
+      "codice": {
+        "src/scene/mare.js": {
+          "disegno": 1
+        },
+        "src/ercolano.js": {
+          "disegno": 1
+        }
+      }
+    },
+    {
+      "id": "cielo",
+      "livello": "disegno",
+      "aggiornata": "2026-11-16",
+      "titolo": {
+        "it": "Cielo, foschia, pioggia e data del sole",
+        "en": "Sky, haze, rain and the date of the sun"
+      },
+      "testo": {
+        "it": "Il cielo è una cupola con il sole nella sua direzione calcolata, nuvole rade e di notte stelle che non sono una mappa; all'orizzonte a sud il profilo dei Monti Lattari, che esistono lì, ma con una forma disegnata. L'orologio può mettere il sole al 24 agosto dei manoscritti di Plinio o al 24 ottobre, dopo l'iscrizione a carboncino trovata nel 2018: la data dell'eruzione resta discussa, e il modello mostra entrambe le luci senza scegliere. Al mattino una foschia che si dirada col sole alto, e a fine ottobre un cielo più coperto: disegno. Il pulsante «Pioggia» dell'orologio fa piovere in qualsiasi giorno, con il cielo grigio, il vento sulle nuvole e il suono: quando piovesse sulla vigilia nessuna fonte lo dice, è disegno.",
+        "en": "The sky is a dome with the sun in its computed direction, scattered clouds and, at night, stars that are not a star map; on the southern horizon the outline of the Lattari Mountains, which do stand there, but with a drawn shape. The clock can set the sun to 24 August, as in the manuscripts of Pliny, or to 24 October, after the charcoal inscription found in 2018: the date of the eruption is still debated, and the model shows both lights without choosing. In the morning a haze that clears as the sun climbs, and a cloudier sky in late October: a design choice. The clock's «Rain» button makes it rain on any day, with a grey sky, wind on the clouds and sound: no source says when it rained on the eve, it is a design choice."
+      },
+      "codice": {
+        "src/app.js": {
+          "disegno": 4
+        },
+        "src/scene/cielo.js": {
+          "disegno": 5
+        },
+        "src/collana/pioggia.js": {
+          "disegno": 1
+        }
+      }
+    },
+    {
+      "id": "vesuvio",
+      "livello": "disegno",
+      "aggiornata": "2026-11-15",
+      "titolo": {
+        "it": "Il Vesuvio",
+        "en": "Vesuvius"
+      },
+      "testo": {
+        "it": "Il Vesuvio, sempre schematico, nella vigilia ha i fianchi verdi e la cima cenerina come lo descrive Strabone (V 4, 8); dopo il 79 è tutto cenere, e il verde che torna nei secoli, come i canaloni sui fianchi, è disegno.",
+        "en": "Vesuvius, still schematic, has green slopes and an ash-coloured summit on the eve, as Strabo describes it (V 4, 8); after 79 it is all ash, and the green returning over the centuries, like the gullies on its slopes, is a design choice."
+      },
+      "codice": {
+        "src/app.js": {
+          "disegno": 3
+        }
+      }
+    },
+    {
+      "id": "muri-alberi",
+      "livello": "disegno",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "Muri sporchi, luce indiretta, cipressi",
+        "en": "Weathered walls, indirect light, cypresses"
+      },
+      "testo": {
+        "it": "Dal 30 novembre 2026 il piede dei muri è più scuro e terroso per circa un metro, con gli schizzi di fango sotto i 35 cm, e sui muri ci sono colature e macchie larghe; la foschia si dirada salendo, così la piana sfuma e la cima del Vesuvio resta più netta; i cipressi dei peristili hanno una chioma affusolata alta 10–13 m che si piega al vento; il mare di Ercolano riflette il cielo verso l'orizzonte. Anche questo è disegno. L'ombra morbida ai piedi dei muri è calcolata in Blender, ma svanisce entro 3,6 m di altezza e si attenua dove c'è il deposito: anche questo è disegno.",
+        "en": "Since 30 November 2026 the foot of the walls is darker and earthier for about a metre, with mud splashes below 35 cm, and the walls carry streaks and broad stains; the haze thins with height, so the plain fades while the top of Vesuvius stays sharper; the cypresses in the peristyles have a tapering crown 10–13 m tall that bends in the wind; the sea at Herculaneum reflects the sky towards the horizon. This too is design. The soft shadow at the foot of the walls is computed in Blender, but it fades within 3.6 m of height and weakens where there is a deposit: this too is design."
+      },
+      "codice": {
+        "src/app.js": {
+          "disegno": 2
+        },
+        "src/collana/invecchia.js": {
+          "disegno": 1
+        },
+        "src/scene/alberi.js": {
+          "disegno": 1
+        },
+        "src/scene/luce.js": {
+          "disegno": 1
+        }
+      }
+    },
+    {
+      "id": "eruzione",
+      "livello": "disegno",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "L'eruzione",
+        "en": "The eruption"
+      },
+      "testo": {
+        "it": "I lampi nella nube sono in Plinio il Giovane (<em>Ep.</em> 6.20.9), ma forma e frequenza sono di disegno; la velocità di chi fugge (1,4–2,4 m/s) è regia. I lapilli cadono a 8–18 m/s. Il passaggio dalla pomice bianca alla grigia è messo a metà della caduta, in proporzione agli spessori, e un terzo del deposito delle correnti arriva con quella che entra in città. A Ercolano sono disegno l'ora dei singoli impulsi, il deposito che lascia ciascuno e la città vuota dopo il primo; il Vesuvio è nella direzione vera, ma a 2 km invece di 6,8.",
+        "en": "The lightning in the cloud is in Pliny the Younger (<em>Ep.</em> 6.20.9), but its shape and frequency are a design choice; the speed of those fleeing (1.4–2.4 m/s) is staging. The lapilli fall at 8–18 m/s. The change from white to grey pumice is placed halfway through the fall, in proportion to the thicknesses, and a third of the deposit of the currents arrives with the one that enters the city. At Herculaneum the hour of each pulse, the deposit each one leaves and the empty city after the first are design; Vesuvius is in its true direction, but 2 km away instead of 6.8."
+      },
+      "codice": {
+        "src/app.js": {
+          "disegno": 3
+        },
+        "src/data/eruzione.js": {
+          "disegno": 2
+        },
+        "src/ercolano.js": {
+          "disegno": 2
+        }
+      }
+    },
+    {
+      "id": "persone",
+      "livello": "regia",
+      "aggiornata": "2026-12-01",
+      "titolo": {
+        "it": "Le persone",
+        "en": "People"
+      },
+      "testo": {
+        "it": "Dentro le tre case con la pianta camminano 27 persone nella vigilia e 18 visitatori oggi, su percorsi ricavati dalla pianta negli spazi più grandi; a Ercolano, nelle case con l'interno disegnato, 16 nel 79 e 12 oggi: quanti e dove è regia. Le persone si girano senza scatti, guardano il bancone quando vi si fermano e non camminano a passo di metronomo: anche questo è regia. Dal 1° dicembre 2026 una parte di chi cammina porta qualcosa: la vigilia un'anfora in spalla, una cesta sul capo o un sacco, come i portatori delle pitture pompeiane; nell'eruzione il cuscino legato sul capo (Plinio il Giovane, <em>Ep.</em> 6.16.16) e la fiaccola (<em>Ep.</em> 6.16.17), che Plinio racconta a Stabia: quanti e chi è regia.",
+        "en": "Inside the three houses with a plan, 27 people walk on the eve and 18 visitors today, on paths derived from the plan in the largest spaces; at Herculaneum, in the houses with a drawn interior, 16 in 79 and 12 today: how many and where is staging. People turn without jerks, face the counter when they stop there and do not walk like a metronome: this too is staging. Since 1 December 2026 some of the people walking carry something: on the eve an amphora on the shoulder, a basket on the head or a sack, like the porters in Pompeian paintings; in the eruption the cushion tied on the head (Pliny the Younger, <em>Ep.</em> 6.16.16) and the torch (<em>Ep.</em> 6.16.17), which Pliny describes at Stabiae: how many and who is staging."
+      },
+      "codice": {
+        "src/app.js": {
+          "regia": 1
+        },
+        "src/scene/stanze.js": {
+          "regia": 1
+        },
+        "src/scene/inhabitants.js": {
+          "regia": 3
+        },
+        "src/scene/carichi.js": {
+          "regia": 2
+        },
+        "src/data/populations.js": {
+          "regia": 3
+        },
+        "src/ercolano-pianta.js": {
+          "regia": 1
+        }
+      }
+    },
+    {
+      "id": "suoni",
+      "livello": "regia",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "I suoni",
+        "en": "Sounds"
+      },
+      "testo": {
+        "it": "Col sonoro acceso, entro 24 m da un bancone o da una fontana del 79 si sentono cocci, voci, il pestello, l'acqua: suoni di sintesi, regia. Dal 22 dicembre 2026 i suoni delle botteghe e delle fontane vengono dalla loro parte: la fontana a sinistra si sente a sinistra, e da lontano perdono gli acuti come nell'aria. Regia.",
+        "en": "With sound on, within 24 m of a counter or a fountain in 79 you hear pottery, voices, a pestle, water: synthesised sounds, staging. Since 22 December 2026 the sounds of shops and fountains come from their side: a fountain on the left is heard on the left, and from afar they lose their treble as in the air. Staging."
+      },
+      "codice": {
+        "src/app.js": {
+          "regia": 1
+        },
+        "src/audio.js": {
+          "regia": 4
+        }
+      }
+    },
+    {
+      "id": "lucerne",
+      "livello": "regia",
+      "aggiornata": "2026-11-15",
+      "titolo": {
+        "it": "Le lucerne della sera",
+        "en": "Evening lamps"
+      },
+      "testo": {
+        "it": "Di sera, nella vigilia, una lucerna accesa accanto a ogni bottega, con l'alone e la pozza di luce sul selciato: regia. Anche Ercolano segue ora l'ora dell'orologio, con lo stesso cielo, e nel 79 ha le stesse lucerne.",
+        "en": "In the evening, on the eve, a lit oil lamp next to every shop, with its glow and a pool of light on the paving: staging. Herculaneum now follows the clock too, with the same sky, and in 79 has the same lamps."
+      },
+      "codice": {
+        "src/collana/lucerne.js": {
+          "regia": 1
+        }
+      }
+    },
+    {
+      "id": "colore-raggi",
+      "livello": "regia",
+      "aggiornata": "2026-12-21",
+      "titolo": {
+        "it": "Il colore dell'immagine, i raggi e il pulviscolo",
+        "en": "The colour of the image, the rays and the dust"
+      },
+      "testo": {
+        "it": "Dal 17 dicembre 2026 il colore dell'immagine cambia con l'ora e con la fase: caldo quando il sole è fra 0° e 12°, appena rosato al crepuscolo, freddo e meno saturo di notte; la vigilia calda e piena, il seppellimento grigio di cenere, i secoli sotto terra più spenti, lo scavo borbonico polveroso, oggi neutro. Nessuna fonte dice di che colore fosse un'epoca: è regia, e resta debole perché il colore dei materiali si legga. Dal 21 dicembre 2026, col sole davanti e basso, la luce filtra oltre i tetti, i muri e i monti in raggi caldi, e il pulviscolo nell'aria si vede di giorno e di più nello scavo borbonico: anche questo è regia; con la pioggia, di notte e nell'eruzione i raggi non ci sono.",
+        "en": "Since 17 December 2026 the colour of the image changes with the hour and the phase: warm when the sun is between 0° and 12°, faintly pink at twilight, cool and less saturated at night; the eve warm and full, the burial ash-grey, the centuries underground duller, the Bourbon excavation dusty, today neutral. No source says what colour an age was: it is staging, and it stays faint so that the colour of the materials can be read. Since 21 December 2026, with the sun ahead and low, light filters past roofs, walls and mountains in warm rays, and the dust in the air shows by day and more so in the Bourbon excavation: this too is staging; in rain, at night and during the eruption there are no rays."
+      },
+      "codice": {
+        "src/app.js": {
+          "regia": 2
+        },
+        "src/sistemi/colore.js": {
+          "regia": 2
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "livello": "regia",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "Camminata, volo iniziale e passaggio fra le fasi",
+        "en": "Walking, opening flight and change of phase"
+      },
+      "testo": {
+        "it": "Chi cammina fa circa 1,8 passi al secondo, 2,8 se corre; la testa scende di 5 o 7 cm a ogni passo e, correndo, il campo visivo si allarga di 6 gradi. All'inizio la camera vola piano sulla città, e quando si cambia fase l'immagine di prima svanisce sulla nuova. Con il movimento ridotto del sistema tutto questo non c'è.",
+        "en": "The walker takes about 1.8 steps per second, 2.8 when running; the head drops by 5 or 7 cm at each step and, when running, the field of view widens by 6 degrees. At the start the camera flies slowly over the city, and when the phase changes the previous image fades into the new one. With the system's reduced motion setting none of this happens."
+      },
+      "codice": {
+        "src/app.js": {
+          "regia": 1
+        },
+        "src/sistemi/camminata.js": {
+          "regia": 1
+        }
+      }
+    },
+    {
+      "id": "scritte",
+      "livello": "disegno",
+      "aggiornata": "2026-12-01",
+      "titolo": {
+        "it": "Le scritte della Palestra Grande",
+        "en": "The writing at the Large Palaestra"
+      },
+      "testo": {
+        "it": "Il cono delle scritte della Palestra Grande segna il portico ovest, non la colonna di ogni scritta.",
+        "en": "The cone for the writing at the Large Palaestra marks the west portico, not the column of each inscription."
+      },
+      "codice": {}
+    }
+  ]
+}

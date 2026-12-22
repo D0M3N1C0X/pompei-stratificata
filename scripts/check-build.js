@@ -12,6 +12,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { scarto } from './cifre.js';
+import { DOSSIER, confronta, etichetteDelCodice, inserisci, leggiVoci } from './registro.js';
 import { verifica as verificaCollana } from '../src/collana/collana.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -169,6 +170,17 @@ if(existsSync(join(root, 'dossier/en/index.html'))){
   }
   esigi(!guai.length, 'il dossier inglese porta le stesse cifre di quello italiano',
         `${guai.length} blocchi diversi: ${guai.slice(0, 3).join('; ')}`);
+}
+
+// ── il Registro del modello 3D (dossier/registro.json, scripts/registro.js):
+//    i due dossier vengono da lì, e ogni etichetta del codice è dichiarata
+{
+  const voci = leggiVoci();
+  const vecchi = Object.entries(DOSSIER).filter(([l, f]) => { const h = read(f); return inserisci(h, voci, l) !== h; }).map(([, f]) => f);
+  esigi(!vecchi.length, 'il Registro nei due dossier corrisponde a registro.json',
+        `da rigenerare con node scripts/registro.js: ${vecchi.join(', ')}`);
+  const guai = confronta(voci, etichetteDelCodice());
+  esigi(!guai.length, 'ogni ipotesi, disegno e regia del codice è dichiarata nel Registro', guai.slice(0, 5).join('; '));
 }
 
 // ── le lingue e il manifest vanno in rete per primi (l'impronta del nome
