@@ -13,11 +13,13 @@
 import * as panificio from './panificio.js';
 import * as caupona from './caupona.js';
 import * as fullonica from './fullonica.js';
+import * as officina from './officina.js';
 import { creaProtagonista } from './protagonisti.js';
 import fornaioUrl from '../assets/protagonisti/fornaio.glb?url';
 import osteUrl from '../assets/protagonisti/oste.glb?url';
 import clienteUrl from '../assets/protagonisti/cliente.glb?url';
 import fulloneUrl from '../assets/protagonisti/fullone.glb?url';
+import fabbroUrl from '../assets/protagonisti/fabbro.glb?url';
 
 const M = 1/4;                          // unità della scena per metro
 
@@ -40,7 +42,10 @@ const ELENCO = [
     persone:[{ url:osteUrl, posto:caupona.OSTE, verso:Math.PI }, { url:clienteUrl, posto:caupona.CLIENTE, verso:0 }] },
   { id:'fullonica', lotto:[-0.56, 15.08, 2, 5], modulo:fullonica, crea:fullonica.creaFullonica, sopra:[4, 0.55], fuori:0,
     tetto:falde(fullonica.TETTI),
-    persone:[{ url:fulloneUrl, posto:fullonica.FULLONE, verso:-Math.PI/2 }] }
+    persone:[{ url:fulloneUrl, posto:fullonica.FULLONE, verso:-Math.PI/2 }] },
+  { id:'officina', lotto:[5.52, 15.08, 2, 3], modulo:officina, crea:officina.creaOfficina, sopra:[4.2, 1.25], fuori:0,
+    tetto:falde(officina.TETTI),
+    persone:[{ url:fabbroUrl, posto:officina.FABBRO, verso:Math.PI }] }
 ];
 
 /** Le botteghe con la loro casa, cercata fra quelle del generatore. */
@@ -76,9 +81,11 @@ export function arreda(b, clip){
     posto:[x + p.posto.x*M, (p.posto.y || 0)*M, z + p.posto.z*M] }));
   return {
     id:b.id, sala, gruppi:[sala.gruppo, ...persone.map(p => p.gruppo)],
+    /** @returns {number} se c'è stato un colpo di martello, quanto è vicino (0–1) */
     update(dt, t, p, vigilia){
       for(const chi of persone) chi.update(dt, p.x, p.y, p.z, vigilia);
-      sala.update(t, persone[0].fase, persone[0].gruppo.visible);
+      const colpo = sala.update(t, persone[0].fase, persone[0].gruppo.visible), q = persone[0].gruppo.position;
+      return colpo ? Math.max(0, 1 - Math.hypot(p.x - q.x, p.z - q.z) / 8) : 0;
     },
     stato: () => ({ x, z, persone:persone.map(p => p.stato), visibile:persone.every(p => p.gruppo.visible), fase:persone[0].fase })
   };
