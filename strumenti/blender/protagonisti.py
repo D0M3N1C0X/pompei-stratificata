@@ -32,6 +32,14 @@ DATI = LocationService.get_user_data
 lin = lambda c: tuple((v / 255) ** 2.2 for v in c) + (1,)
 
 CHI = {
+    'magistrato': dict(
+        macro={'gender': 1.0, 'age': 0.78, 'muscle': 0.48, 'weight': 0.60, 'proportions': 0.55, 'height': 0.50,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.94, 'african': 0.04, 'asian': 0.02}},
+        volto={'expression/units/caucasian/eyebrows-left-down': 0.2, 'expression/units/caucasian/eyebrows-right-up': 0.3,
+               'nose/nose-hump-incr': 0.7, 'chin/chin-prominent-incr': 0.4, 'head/head-rectangular': 0.4,
+               'cheek/l-cheek-bones-incr': 0.4, 'cheek/r-cheek-bones-incr': 0.4},
+        pelle='old_caucasian_male', tinta=(0.80, 0.70, 0.61), capelli='short02', col_capelli=(0.23, 0.21, 0.19), stempia=0.05,
+        sopracciglia='eyebrow009', lana=(232, 226, 210), orlo=0.42, toga=True, gesto='parla'),
     'fornaio': dict(
         macro={'gender': 1.0, 'age': 0.80, 'muscle': 0.62, 'weight': 0.62, 'proportions': 0.45, 'height': 0.38,
                'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.86, 'african': 0.08, 'asian': 0.06}},
@@ -519,6 +527,139 @@ def tunica(sp, base, rig):
     return ob, dict(zv=zv, vx=vx, vy=vy, cy=cy)
 
 
+SINISTRO = ('upperarm_l', 'lowerarm_l', 'hand_l', 'thumb', 'index', 'middle', 'ring', 'pinky')
+
+
+def posa_oratore(rig, k=0.0, alto=0.0):
+    """in piedi: il braccio sinistro piegato regge la toga, il destro è libero"""
+    braccio(rig, 'l', 1, (0.235, -0.215, 1.13), (0.6, 0.6, -0.6)); orienta_mano(rig, 'l', (-0.25, -1, 0.10), 1, (0.1, 0, 1)); chiudi(rig, 'l', 1, 38, 14)
+
+
+def toga(sp, base, rig, veste):
+    """La toga: un telo avvolto da sinistra, dietro le spalle, sotto il braccio
+    destro, di nuovo sopra la spalla sinistra. Tre lembi simulati insieme sopra
+    la tunica: il corpo della toga, il «sinus» che ricade davanti in pieghe
+    curve, il capo gettato sulla spalla che scende dietro. Il percorso è quello
+    descritto dalle fonti; ampiezza e pieghe sono [ipotesi]."""
+    from mathutils.bvhtree import BVHTree
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); posa_oratore(rig)
+    braccio(rig, 'r', -1, rig.pose.bones['upperarm_r'].head + Vector((-0.40, -0.10, -0.22)), (-0.3, 0.9, 0))
+    dg = bpy.context.evaluated_depsgraph_get()
+    def solido(o, via=()):
+        ev = o.evaluated_get(dg); V = [o.matrix_world @ v.co for v in ev.data.vertices]
+        ix = {g.index for g in o.vertex_groups if g.name.startswith(via)} if via else set()
+        fuori = {v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in ix) > 0.35}
+        return V, [tuple(p.vertices) for p in ev.data.polygons if not any(i in fuori for i in p.vertices)]
+    destro = ('upperarm_r', 'lowerarm_r', 'hand_r')
+    caduti = []                                                  # i lembi già fermi: i successivi ci stanno sopra
+    def albero(via):
+        V, F = [], []
+        for W, G in [solido(base, via), solido(veste, destro + SINISTRO)] + caduti:
+            n = len(V); V += W; F += [tuple(i + n for i in f) for f in G]
+        return BVHTree.FromPolygons(V, F)
+    con, senza = albero(destro), albero(destro + SINISTRO)
+    asse_y = 0.03
+    def raggio(alb, f, z, massimo):
+        d = Vector((math.cos(f), math.sin(f), 0)); o = Vector((0, asse_y, z)) + d * massimo
+        h = alb.ray_cast(o, -d, massimo); return massimo - h[3] if h[0] else 0.05
+    def punti(tab, f):
+        for (a, *x), (b, *y) in zip(tab, tab[1:]):
+            if a <= f <= b: t = smooth(a, b, f); return [u + (v - u) * t for u, v in zip(x, y)]
+        return list(tab[-1][1:]) if f > tab[-1][0] else list(tab[0][1:])
+    # l'orlo alto: angolo (0 sinistra, 90 dietro, 180 destra, 270 davanti) e punto
+    sp_ = rig.pose.bones['upperarm_l'].head; k = sp_.z / 1.40
+    ALTO = [(-32, .165, -.075, 1.43 * k), (10, .125, .010, 1.475 * k), (55, .075, .10, 1.44 * k), (100, -.03, .15, 1.33 * k), (150, -.16, .11, 1.19 * k), (195, -.185, -.02, 1.12 * k), (235, -.11, -.14, 1.12 * k), (275, .01, -.17, 1.23 * k), (300, .075, -.14, 1.35 * k), (318, .105, -.06, 1.465 * k)]
+    r = np.random.default_rng(4)
+    fasi = r.uniform(0, 6.28, 8)
+    def onda(f, n): return 0.55 * math.sin(n * f + fasi[0]) + 0.30 * math.sin(n * 1.73 * f + fasi[1]) + 0.25 * math.sin(n * 0.57 * f + fasi[2])
+    V, F, spillo, pezzo, uvs = [], [], [], [], []
+    def lembo(quale, a0, a1, nu, fondo, nv, fuori, pieghe, amp):
+        base_ = len(V); m = 70; R = np.zeros((nu + 1, m + 1)); A_ = np.zeros((nu + 1, m + 1)); Z = np.zeros((nu + 1, m + 1)); G_ = []
+        for i in range(nu + 1):
+            g = a0 + (a1 - a0) * i / nu; f = math.radians(g); alb = con if g < 60 else senza
+            P = Vector(punti(ALTO, g))
+            if 85 < g < 295: f0 = math.atan2(P.y - asse_y, P.x); q = Vector((0, asse_y, P.z)) + Vector((math.cos(f0), math.sin(f0), 0)) * raggio(senza, f0, P.z, 0.70)
+            else: q = con.find_nearest(P)[0]
+            q = q + (q - Vector((0, asse_y, q.z - 0.05))).normalized() * (0.010 + fuori); G_.append((f, g))
+            ang0 = math.atan2(q.y - asse_y, q.x); dif = (f - ang0 + math.pi) % (2 * math.pi) - math.pi; zb = fondo(g)
+            R[i, 0] = math.hypot(q.x, q.y - asse_y); A_[i, 0] = ang0; Z[i, 0] = q.z
+            for j in range(1, m + 1):
+                t = j / m; Z[i, j] = q.z + (zb - q.z) * t
+                A_[i, j] = ang0 + dif * smooth(0, 0.25, t) + (math.radians(34) * max(0, (g - 262) / 56) * smooth(0.30, 0.75, t) if quale == 'corpo' else 0)
+                R[i, j] = max(R[i, j - 1] + 0.0006, raggio(alb, A_[i, j], Z[i, j], 0.70) + 0.014 + fuori if Z[i, j] < q.z - 0.004 else 0)
+        # il telo non salta da una colonna all'altra: si prende il più sporgente dei vicini e si sfuma
+        w = max(2, nu // 45); largo_ = np.max([np.pad(R, ((w, w), (0, 0)), 'edge')[k_:k_ + nu + 1] for k_ in range(2 * w + 1)], 0)
+        for _ in range(3): largo_ = np.mean([np.pad(largo_, ((w, w), (0, 0)), 'edge')[k_:k_ + nu + 1] for k_ in range(2 * w + 1)], 0)
+        sf = np.array([smooth(0.0, 0.12, j / m) for j in range(m + 1)]); R = R * (1 - sf) + np.maximum(largo_, 0) * sf
+        for i in range(nu + 1):
+            f, g = G_[i]; riga = []
+            for j in range(m + 1):
+                w_ = amp * smooth(0.0, 0.45, j / m); rr = R[i, j] + max(0, w_ * onda(f, pieghe) + w_ * 0.55)
+                riga.append(Vector((math.cos(A_[i, j]) * rr, asse_y + math.sin(A_[i, j]) * rr, Z[i, j])))
+            L = [0]
+            for A, B in zip(riga, riga[1:]): L.append(L[-1] + (B - A).length)
+            for j in range(nv + 1):
+                x = L[-1] * j / nv; h = min(m - 1, max(0, int(np.searchsorted(L, x)) - 1)); t = (x - L[h]) / max(1e-6, L[h + 1] - L[h])
+                V.append(tuple(riga[h].lerp(riga[h + 1], t))); pezzo.append((quale, L[-1] - x))
+                if j == 0 or (j == 1 and quale == 'sinus'): spillo.append(base_ + i * (nv + 1) + j)
+        for i in range(nu):
+            for j in range(nv):
+                a = base_ + i * (nv + 1) + j; F.append((a, a + nv + 1, a + nv + 2, a + 1))
+    # la tunica e il corpo, fermi, fanno da appoggio; poi ogni lembo si appoggia
+    # su quelli già caduti: insieme, urtandosi, ci mettevano mezz'ora
+    def ferma(W, G, spesso, pieno=False):
+        mm = bpy.data.meshes.new('fermo'); mm.from_pydata(W, [], G); f = bpy.data.objects.new('fermo', mm); bpy.context.scene.collection.objects.link(f)
+        f.modifiers.new('c', 'COLLISION'); f.collision.thickness_outer = spesso; f.collision.cloth_friction = 12
+        f.collision.use_culling = pieno; return f              # un telo aperto respinge da tutti e due i lati: col verso della normale risucchiava
+    fermi = [ferma(*solido(o, via), 0.004, o == base) for o, via in ((base, destro), (veste, destro + SINISTRO))]
+    rig.animation_data_clear(); sc = bpy.context.scene; N = 45; sc.frame_start, sc.frame_end = 1, N
+    def cade(quale):
+        nonlocal con, senza
+        idx = [n for n, q in enumerate(pezzo) if q[0] == quale]; a, b = idx[0], idx[-1] + 1
+        me = bpy.data.meshes.new(quale); me.from_pydata(V[a:b], [], [tuple(i - a for i in f) for f in F if a <= f[0] < b]); o = bpy.data.objects.new(quale, me); sc.collection.objects.link(o)
+        o.vertex_groups.new(name='spillo').add([i - a for i in spillo if a <= i < b], 1.0, 'REPLACE')
+        cl = o.modifiers.new('tessuto', 'CLOTH'); st = cl.settings
+        st.quality = 5; st.mass = 0.30; st.air_damping = 3; st.tension_stiffness = st.compression_stiffness = 20; st.shear_stiffness = 6; st.bending_stiffness = 0.12
+        st.vertex_group_mass = 'spillo'; st.pin_stiffness = 1; cl.collision_settings.distance_min = 0.004; cl.collision_settings.collision_quality = 2
+        cl.point_cache.frame_start = 1; cl.point_cache.frame_end = N
+        for f in range(1, N + 1): sc.frame_set(f)
+        ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); W = [v.co.copy() for v in ev.data.vertices]
+        for n, p in enumerate(W): V[a + n] = tuple(p)
+        G = [tuple(q.vertices) for q in o.data.polygons]; bpy.data.objects.remove(o); fermi.append(ferma(W, G, 0.005)); caduti.append((W, G)); con, senza = albero(destro), albero(destro + SINISTRO); dico('  caduto', quale, len(W), 'vertici')
+    H = max(v.co.z for v in base.data.vertices) / 1.7
+    lembo('corpo', -32, 318, 190, lambda g: H * punti([(-32, .34), (20, .30), (90, .14), (180, .10), (270, .10), (318, .16)], g)[0], 60, 0, 15, 0.030); cade('corpo')
+    lembo('sinus', 95, 316, 120, lambda g: H * punti([(95, 1.16), (150, .84), (200, .62), (238, .56), (275, .74), (300, 1.02), (316, 1.30)], g)[0], 34, 0.008, 10, 0.022); cade('sinus')
+    # il capo: sale dal petto, passa sulla spalla, cade dietro
+    base_ = len(V); nu, nv = 24, 66
+    for i in range(nu + 1):
+        u = i / nu; x = 0.060 + 0.125 * u; riga = []
+        for y, z in ((-.16, 1.24), (-.13, 1.34), (-.09, 1.42), (-.03, 1.50), (.03, 1.51), (.09, 1.46), (.14, 1.38)):
+            p = Vector((x, y, z * k)); q = con.find_nearest(p); n = (q[0] - Vector((0.10, asse_y, 1.36 * k))).normalized(); riga.append(q[0] + n * 0.014)
+        z = riga[-1].z; yy = riga[-1].y; zb = H * (0.36 + 0.22 * u)
+        for j in range(1, 41):
+            zz = z + (zb - z) * j / 40; f = math.atan2(0.15, x); s_ = raggio(con, f, zz, 0.70)
+            yy = max(yy, asse_y + math.sin(f) * s_ + 0.018); riga.append(Vector((x + 0.02 * u * j / 40, yy + 0.014 * (1 + math.sin(u * 21 + 1)) * smooth(0, 12, j), zz)))
+        L = [0]
+        for A, B in zip(riga, riga[1:]): L.append(L[-1] + (B - A).length)
+        for j in range(nv + 1):
+            x_ = L[-1] * j / nv; h = min(len(riga) - 2, max(0, int(np.searchsorted(L, x_)) - 1)); t = (x_ - L[h]) / max(1e-6, L[h + 1] - L[h])
+            V.append(tuple(riga[h].lerp(riga[h + 1], t))); pezzo.append(('capo', L[-1] - x_))
+            if L[-1] * j / nv < 0.36: spillo.append(base_ + i * (nv + 1) + j)
+    for i in range(nu):
+        for j in range(nv): a = base_ + i * (nv + 1) + j; F.append((a, a + 1, a + nv + 2, a + nv + 1))
+    cade('capo')
+    for f in fermi: bpy.data.objects.remove(f)
+    me = bpy.data.meshes.new('toga'); me.from_pydata(V, [], F); ob = bpy.data.objects.new('toga', me); sc.collection.objects.link(ob)
+    orlo = me.attributes.new('orlo', 'FLOAT', 'POINT')
+    for i, (q, d) in enumerate(pezzo): orlo.data[i].value = d if q in ('sinus', 'capo') else 1.0
+    me.materials.append(materiale('toga', lin(sp['lana']), 0.92))
+    me.materials.append(materiale('porpora', lin((112, 34, 52)), 0.9))
+    for p in me.polygons:
+        p.use_smooth = True; p.material_index = int(max(orlo.data[i].value for i in p.vertices) < 0.075)
+    return ob
+
+
 def foto(file, occhio, mira, w=700, h=1000, campioni=40, lente=70):
     sc = bpy.context.scene
     for o in [o for o in bpy.data.objects if o.type in ('LIGHT', 'CAMERA')]: bpy.data.objects.remove(o)
@@ -807,7 +948,7 @@ def martella(rig, base):
         su = max(su, 0.16 * riposo, 0.08 * pausa); gira_ = 40 * riposo
         busto(rig, k, 13 - 6 * su - 6 * pausa, (24 - 24 * pausa, -28 * pausa), -8 * su)
         a = math.radians(4 + 62 * su); dir_ = Vector((0.10, -math.cos(a), math.sin(a))).normalized()       # il manico, dalla mano alla testa
-        g = Vector((-0.07, -0.31, 0.875)) + Vector((-0.07, 0.10, 0.36)) * su
+        g = Vector((-0.07, -0.31, 0.875)) + Vector((-0.07, 0.10, 0.70)) * su
         # il manico passa nel pugno: pollice verso la testa del martello
         avambr = Vector((0.55, -0.55, -0.30 + 0.5 * su)); avambr = (avambr - dir_ * avambr.dot(dir_)).normalized(); palmo = dir_.cross(avambr).normalized()
         braccio(rig, 'r', -1, g - avambr * 0.085 - palmo * 0.028, (-0.8, 0.5, -0.4)); orienta_mano(rig, 'r', avambr, -1, dir_); chiudi(rig, 'r', -1, 66, 30)
@@ -907,6 +1048,14 @@ if __name__ == '__main__':
             else: sp[k] = v
     usc = arg[arg.index('--uscita') + 1] if '--uscita' in arg else '.'
     blend = os.path.abspath(os.path.join(usc, arg[0] + '.blend'))
+    if '--toga' in arg:
+        bpy.ops.wm.open_mainfile(filepath=blend); O = bpy.data.objects; rig = next(o for o in O if o.type == 'ARMATURE')
+        rig.animation_data_clear(); 
+        if 'cintura' in O: O.remove(O['cintura'])
+        t = toga(sp, O['corpo'], rig, O['veste'])
+        bpy.ops.wm.save_as_mainfile(filepath=blend.replace('.blend', '-toga.blend'))
+        for i, (x, y) in enumerate(((-0.6, -3.2), (2.6, -1.9), (-2.4, 2.2), (-3.0, -1.0))): foto(os.path.join(usc, f'toga{i}.png'), (x, y, 1.45), (0, 0, 0.88), 420, 700, 10, 60)
+        sys.exit()
     if '--finitura' not in arg:                                  # 1. corpo e veste simulata (circa un minuto)
         base, rig, acc = corpo(sp)
         if '--volto' in arg:
