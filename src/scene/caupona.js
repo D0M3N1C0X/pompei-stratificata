@@ -54,6 +54,8 @@ export const MURI = [
 const SCALA = [SALA.x0, 1.2, SALA.x0 + 0.75, 3.0];
 export const INGOMBRI = [
   ...MURI, ...BRACCI, SCALA,
+  // la bottega accanto e il resto della casa: chiusi, non si visitano
+  [M, M, SALA.x0 - M, LOTTO.d - M], [SALA.x0 - M, FONDO + M, LOTTO.w - M, LOTTO.d - M],
   [OSTE.x - 0.3, OSTE.z - 0.3, OSTE.x + 0.3, OSTE.z + 0.3],
   [CLIENTE.x - 0.3, CLIENTE.z - 0.3, CLIENTE.x + 0.3, CLIENTE.z + 0.3],
   [SALA.x0, 4.3, SALA.x0 + 0.5, 6.2], [10.9, 5.0, SALA.x1, 6.5]
