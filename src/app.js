@@ -3405,7 +3405,10 @@ function passo(){
   // ai recuperi sparirebbe sotto la cenere
   inhabitants.update(t, dt, depositCurrent);
   interni.update(t, dt, depositCurrent);
-  for(const b of INTERNI_VISITABILI) b.update(dt, t, camera.position, epoch === 0);
+  for(const b of INTERNI_VISITABILI){
+    const colpo = b.update(dt, t, camera.position, epoch === 0);
+    if(colpo) AUDIO.martello(colpo);
+  }
   PIOGGIA.accendi(piove && !eru.on ? 1 : 0);
   PIOGGIA.update(Math.min(0.1, dt), camera);
   ALBERI.update(t, CIELO.vento ?? 1);

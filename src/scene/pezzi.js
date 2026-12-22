@@ -24,12 +24,12 @@ export function pezzo(geo, colore, x, y, z, { ry = 0, rz = 0, varia = 0.10, seme
 export const scatola = (w, h, d) => new BoxGeometry(w, h, d);
 export const tornio = (punti, n = 28) => new LatheGeometry(punti.map(([r, y]) => new Vector2(r, y)), n);
 
-/** Una parete intonacata con lo zoccolo dipinto alto un metro, in metri: un
+/** Una parete intonacata con lo zoccolo dipinto (alto un metro), in metri: un
     rettangolo in pianta, sottile se x0 = x1 o z0 = z1. */
-export function parete(out, x0, x1, z0, z1, { intonaco = 0xcdbb98, zoccolo = 0x8a3a2c } = {}){
+export function parete(out, x0, x1, z0, z1, { intonaco = 0xcdbb98, zoccolo = 0x8a3a2c, alto = 1 } = {}){
   const w = Math.max(0.03, x1 - x0), d = Math.max(0.03, z1 - z0), x = (x0 + x1) / 2, z = (z0 + z1) / 2;
-  out.push(pezzo(scatola(w, 2.95, d), intonaco, x, 2.475, z, { seme: 700 + x + z, varia: 0.05 }));
-  out.push(pezzo(scatola(w + 0.01, 1, d + 0.01), zoccolo, x, 0.5, z, { seme: 710 + x + z, varia: 0.06 }));
+  out.push(pezzo(scatola(w, 3.95 - alto, d), intonaco, x, (3.95 + alto) / 2, z, { seme: 700 + x + z, varia: 0.05 }));
+  out.push(pezzo(scatola(w + 0.01, alto, d + 0.01), zoccolo, x, alto / 2, z, { seme: 710 + x + z, varia: 0.06 }));
 }
 /** Riveste le facce dei muri in pianta che guardano dentro (dentro(x, z) dice dove si sta). */
 export function rivesti(out, muri, dentro, colori){
