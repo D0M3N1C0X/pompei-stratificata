@@ -370,6 +370,12 @@
       "body": "<p>Quatro mós de pedra vulcânica em fila, sobre um lajeado de blocos de basalto. O levantamento da École française de Rome faz pensar que foram construídas <b>juntas, numa só fase</b>. Ao fundo, o forno, visível já da porta.</p>\n    <ul><li><b>A amassadeira</b> era uma cuba de pedra com uma lâmina, que Mau ainda viu intacta em 1886.</li><li><b>A sala ao lado do forno</b>, onde provavelmente se dava forma aos pães, comunicava com ele por uma abertura na parede.</li><li><b>Um tanque no peristilo</b> servia talvez para humedecer o grão antes da moagem.</li></ul>\n    <p class=\"key\">Noutra padaria, a de Modesto (VII.1.36), o forno ainda estava fechado: dentro havia 81 pães.</p>\n    <p class=\"warn\">O rosto, a roupa e o gesto do padeiro são uma hipótese, tal como as medidas da sala. No modelo a porta dá para a Via della Fortuna porque o Vicolo Storto não existe, e a amassadeira está na mesma sala.</p>",
       "src": "Monteix, Aho, Delvigne-Ryrko, Watel, «Pompéi, Pistrina», <em>Chronique des activités archéologiques de l’École française de Rome</em>, 2015 · Mau 1886, p. 47 · pompeiiinpictures.com, VII.2.22 e VII.1.36"
     },
+    "caupona": {
+      "label": "A taberna de Vetúcio Plácido",
+      "sub": "I.8.8, Via dell’Abbondanza",
+      "body": "<p>Uma taberna na rua: um <b>balcão de mármore com três braços</b>, com dolia embutidos. Escavada em 1912 e em 1939; atrás da sala ficava a casa.</p>\n    <ul><li><b>Um tesouro no balcão.</b> Em maio de 1939, no dolium central do braço leste, encontraram-se 1385 moedas de bronze, no valor de cerca de 585 sestércios.</li><li><b>O larário</b> na parede do fundo: ao centro o Génio da casa entre dois Lares, aos lados Mercúrio com a bolsa e Baco com a pantera, em baixo duas serpentes.</li><li><b>Um cartaz eleitoral</b> junto à porta: <em class=\"lat\">C(aium) Iulium Polybium aed(ilem) o(ro) v(os) f(aciatis). Placidus cliens rog(at)</em>, «Peço-vos que elejam edil Gaio Júlio Políbio. Pede-o Plácido, seu cliente».</li></ul>\n    <p class=\"warn\">O taberneiro e o cliente são uma hipótese: rostos, roupas e gestos não vêm de nenhuma fonte, nem as medidas da sala. As figuras do larário são silhuetas simplificadas.</p>",
+      "src": "pompeiiinpictures.com, I.8.8 · Varone, Stefani, <em>Titulorum Pictorum Pompeianorum</em>, 2009, pp. 93-94 · Fröhlich, <em>Lararien und Fassadenbilder in den Vesuvstädten</em>, 1991, L8 · <em>CIL</em> IV 7279"
+    },
     "scritte-palestra": {
       "label": "As inscrições da Grande Palestra",
       "sub": "II.7, nas colunas do pórtico",
