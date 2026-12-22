@@ -54,12 +54,7 @@ import { PAL } from './scene/palette.js';
 import { DOT, PBR, TEX, TEXMAP, SCALA_MONDO, mappaMondo } from './scene/textures.js';
 import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
-import { creaPanificio, MURI as MURI_PANIFICIO, INGOMBRI as INGOMBRI_PANIFICIO, FORNAIO } from './scene/panificio.js';
-import { creaCaupona, MURI as MURI_CAUPONA, INGOMBRI as INGOMBRI_CAUPONA, OSTE, CLIENTE } from './scene/caupona.js';
-import { creaProtagonista } from './scene/protagonisti.js';
-import fornaioUrl from './assets/protagonisti/fornaio.glb?url';
-import osteUrl from './assets/protagonisti/oste.glb?url';
-import clienteUrl from './assets/protagonisti/cliente.glb?url';
+import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { caricatoreGLTF } from './scene/caricatore.js';
 import piscinaUrl from './assets/modelli/palestra-piscina.glb?url';
@@ -686,16 +681,10 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
   for(const [a, b, e, f] of INTERNI_P.case[k].muri)
     block(c.x0 + (a+e)/8, 0, c.z0 + (b+f)/8, (e-a)/4, 1.0, (f-b)/4, PAL.wall2);
 }
-/* Il panificio di Popidio Prisco (src/scene/panificio.js) prende il lotto di
-   una casa del generatore, 10 × 20 m, nel suo isolato (VII.2): la casa si
-   riconosce dal posto, e i suoi numeri si estraggono lo stesso, così il
-   resto della città non cambia. */
-const PANIFICIO_LOTTO = HOUSES.find(([x, z, w, d]) => w === 2.5 && d === 5 && Math.abs(x + 53.04) < 0.01 && Math.abs(z + 28.92) < 0.01);
-if(!PANIFICIO_LOTTO) throw new Error('il lotto del panificio non c\'è più: il generatore delle case è cambiato');
-/* La caupona di Vetuzio Placido (src/scene/caupona.js), allo stesso modo: un
-   lotto di 12 × 20 m sul lato sud di Via dell'Abbondanza, nella Regio I. */
-const CAUPONA_LOTTO = HOUSES.find(([x, z, w, d]) => w === 3 && d === 5 && Math.abs(x - 18.92) < 0.01 && Math.abs(z - 15.08) < 0.01);
-if(!CAUPONA_LOTTO) throw new Error('il lotto della caupona non c\'è più: il generatore delle case è cambiato');
+/* Le botteghe visitabili (src/scene/visitabili.js) prendono il lotto di una
+   casa del generatore; i suoi numeri si estraggono lo stesso. */
+const VISITABILI = trovaBotteghe(HOUSES);
+const visitabile = casa => VISITABILI.find(b => b.casa === casa);
 for(const casa of HOUSES){
   const [x,z,w,d,grand] = casa;
   const cx = x+w/2, cz = z+d/2;
@@ -703,28 +692,8 @@ for(const casa of HOUSES){
   const t = 1.0;
   const floors = grand ? 2 : (rnd() > 0.32 ? 2 : 1);
   casa[5] = floors;                      // per le finestre del piano di sopra
-  if(casa === PANIFICIO_LOTTO){
-    const r = rnd() > 0.45 ? PAL.roof : PAL.roof2;
-    for(const [a, b, e, f] of MURI_PANIFICIO) block(x + (a+e)/8, 0, z + (b+f)/8, (e-a)/4, 1, (f-b)/4, tone);
-    block(x + 4.2/4, 0.72, z + 0.05, 0.8, 0.28, 0.1, tone);          // sopra la porta
-    // il tetto davanti e sul forno, la corte delle macine aperta [ipotesi];
-    // dodici pezzi come le altre case, perché la divisione dei tetti fra le
-    // fasi va per numero d'ordine
-    for(const [k, off, hh] of [[0, 0, 0.1], [0.25, 0.1, 0.09], [0.5, 0.19, 0.08]]){
-      HOUSES_ROOF.push([cx, 1+off, z + 0.42, w + 0.2, hh, 1.0 - k, r]);
-      HOUSES_ROOF.push([cx, 1+off, z + d - 0.72, w + 0.2, hh, 1.7 - k, r]);
-      HOUSES_ROOF.push([x + 0.05, 1+off, cz, 0.24 - k*0.3, hh*0.5, d - 2.4, r]);
-      HOUSES_ROOF.push([x + w - 0.05, 1+off, cz, 0.24 - k*0.3, hh*0.5, d - 2.4, r]);
-    }
-    continue;
-  }
-  if(casa === CAUPONA_LOTTO){
-    const r = rnd() > 0.45 ? PAL.roof : PAL.roof2;
-    for(const [a, b, e, f] of MURI_CAUPONA) block(x + (a+e)/8, 0, z + (b+f)/8, (e-a)/4, 1, (f-b)/4, tone);
-    block(x + 8/4, 0.72, z + 0.05, 1.6, 0.28, 0.1, tone);            // sopra l'apertura
-    // tutta coperta [ipotesi]; dodici pezzi, come sopra
-    for(const [k, off, hh] of [[0, 0, 0.1], [0.25, 0.1, 0.09], [0.5, 0.19, 0.08]])
-      for(let q = 0; q < 4; q++) HOUSES_ROOF.push([cx, 1+off, z + d*(q + 0.5)/4, w + 0.2 - k, hh, d/4 + (q % 3 ? 0 : 0.1), r]);
+  if(visitabile(casa)){
+    costruisci(visitabile(casa), block, HOUSES_ROOF, tone, rnd() > 0.45 ? PAL.roof : PAL.roof2);
     continue;
   }
   for(let f=0; f<floors; f++){
@@ -1087,7 +1056,7 @@ function distToStreet(x,z){
   return best;
 }
 for(const casa of HOUSES){
-  if(casa === PANIFICIO_LOTTO || casa === CAUPONA_LOTTO) continue;
+  if(visitabile(casa)) continue;
   const [x,z,w,d,grand] = casa;
   const cx = x+w/2, cz = z+d/2;
   const sides = [
@@ -1294,19 +1263,11 @@ const ALBERI = creaCipressi(CIPRESSI, { clip:[clipPlane] });
 cityGroup.add(ALBERI.mesh);
 shadowCasters.push(ALBERI.mesh);
 allMaterials.push(ALBERI.material);
-const PANIFICIO = creaPanificio(PANIFICIO_LOTTO[0], PANIFICIO_LOTTO[1], 1/4, [clipPlane]);
-cityGroup.add(PANIFICIO.gruppo);
-shadowCasters.push(...PANIFICIO.ombre);
-const IL_FORNAIO = creaProtagonista({ url:fornaioUrl, scala:1/4, verso:Math.PI, clip:[clipPlane],
-  posto:[PANIFICIO_LOTTO[0] + FORNAIO.x/4, 0, PANIFICIO_LOTTO[1] + FORNAIO.z/4] });
-cityGroup.add(IL_FORNAIO.gruppo);
-const CAUPONA = creaCaupona(CAUPONA_LOTTO[0], CAUPONA_LOTTO[1], 1/4, [clipPlane]);
-cityGroup.add(CAUPONA.gruppo);
-shadowCasters.push(...CAUPONA.ombre);
-const nellaCaupona = (url, { x, z }, verso) => creaProtagonista({ url, scala:1/4, verso, clip:[clipPlane],
-  posto:[CAUPONA_LOTTO[0] + x/4, 0, CAUPONA_LOTTO[1] + z/4] });
-const L_OSTE = nellaCaupona(osteUrl, OSTE, Math.PI), IL_CLIENTE = nellaCaupona(clienteUrl, CLIENTE, 0);
-cityGroup.add(L_OSTE.gruppo, IL_CLIENTE.gruppo);
+const INTERNI_VISITABILI = VISITABILI.map(b => arreda(b, [clipPlane]));
+for(const b of INTERNI_VISITABILI){
+  cityGroup.add(...b.gruppi);
+  shadowCasters.push(...b.sala.ombre);
+}
 // i banchi del mercato nel foro (vedi MERCATO): qui, dopo i materiali
 {
   const pezzi = new Map(), metti = (c, [x, y, z, w, h, d]) => { if(!pezzi.has(c)) pezzi.set(c, []); pezzi.get(c).push([x, y + h/2, z, w, h, d]); };
@@ -1712,12 +1673,7 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
     ({ x0:c.x0 + a/4, z0:c.z0 + b/4, x1:c.x0 + e/4, z1:c.z0 + f/4 }));
   MURI_INTERNI.push({ x0:c.x0, z0:c.z0, x1:c.x0 + c.w, z1:c.z0 + c.d, rects });
 }
-// il panificio e la caupona: muri e arredi, con la stessa regola; il cliente
-// della caupona sta fuori, sul marciapiede (per questo un metro in più)
-for(const [[x, z, w, d], ingombri, fuori] of [[PANIFICIO_LOTTO, INGOMBRI_PANIFICIO, 0], [CAUPONA_LOTTO, INGOMBRI_CAUPONA, 0.25]]){
-  MURI_INTERNI.push({ x0:x, z0:z - fuori, x1:x + w, z1:z + d,
-    rects:ingombri.map(([a, b, e, f]) => ({ x0:x + a/4, z0:z + b/4, x1:x + e/4, z1:z + f/4 })) });
-}
+MURI_INTERNI.push(...VISITABILI.map(collisioni));   // muri e arredi, con la stessa regola
 // monumenti solidi (escluse le piazze percorribili: Foro, Foro Triangolare, Palestra)
 [[-131,16,26,20],[-148,26,20,16],[-107,42,30,14],[-80,40,28,26],
  [-74,54,26,14],[-64,36,16,14],[-55,-3,15,13],[-96,-24,18,14],
@@ -1929,8 +1885,7 @@ function applyEpoch(i, silent){
   smoke.points.visible = !!e.shanty;
   birds.visible = (i === 0 || i === 4 || i === 7);
   mercatoGroup.visible = i === 0;
-  PANIFICIO.epoca(i);
-  CAUPONA.epoca(i);
+  for(const b of INTERNI_VISITABILI) b.sala.epoca(i);
   inhabitants.setEpoch(i);
   interni.setEpoch(i);
   applyLight();
@@ -3450,10 +3405,7 @@ function passo(){
   // ai recuperi sparirebbe sotto la cenere
   inhabitants.update(t, dt, depositCurrent);
   interni.update(t, dt, depositCurrent);
-  IL_FORNAIO.update(dt, camera.position.x, camera.position.y, camera.position.z, epoch === 0);
-  PANIFICIO.update(t, IL_FORNAIO.fase);
-  for(const chi of [L_OSTE, IL_CLIENTE]) chi.update(dt, camera.position.x, camera.position.y, camera.position.z, epoch === 0);
-  CAUPONA.update(L_OSTE.fase, L_OSTE.gruppo.visible);
+  for(const b of INTERNI_VISITABILI) b.update(dt, t, camera.position, epoch === 0);
   PIOGGIA.accendi(piove && !eru.on ? 1 : 0);
   PIOGGIA.update(Math.min(0.1, dt), camera);
   ALBERI.update(t, CIELO.vento ?? 1);
@@ -3855,8 +3807,7 @@ if(new URLSearchParams(location.search).has('debug')){
     tettiPianta: () => TETTI_PIANTA,
     pioggia: () => ({ opacita: PIOGGIA.mesh.material.opacity, visibile: PIOGGIA.mesh.visible }),
     percorsiInterni: () => PERCORSI_INTERNI.map(p => ({ casa:p.casa, a:p.a, b:p.b })),
-    caupona: () => ({ x:CAUPONA_LOTTO[0], z:CAUPONA_LOTTO[1], oste:L_OSTE.stato, cliente:IL_CLIENTE.stato, visibile:L_OSTE.gruppo.visible && IL_CLIENTE.gruppo.visible, fase:L_OSTE.fase }),
-    panificio: () => ({ x:PANIFICIO_LOTTO[0], z:PANIFICIO_LOTTO[1], fornaio:IL_FORNAIO.stato, visibile:IL_FORNAIO.gruppo.visible, fase:IL_FORNAIO.fase }),
+    bottega: id => INTERNI_VISITABILI.find(b => b.id === id)?.stato(),
     ercolano: ERCOLANO,
     // un'immagine per lo store: la scena adattata a w × h (riempie e
     // ritaglia), una fascia scura in alto e la didascalia in Spectral, il

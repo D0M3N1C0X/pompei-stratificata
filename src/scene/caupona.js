@@ -202,7 +202,7 @@ export function creaCaupona(x0, z0, scala, clip){
     gruppo, ombre: [fermi, cose],
     epoca(i){ vigilia = i === 0; cose.visible = vigilia; if(!vigilia) vino.visible = false; },
     /** fase del gesto dell'oste (0–1), e se lui si vede */
-    update(fase, ceLui){
+    update(_t, fase, ceLui){
       const v = vigilia && ceLui ? versa(fase) : null;
       vino.visible = !!v;
       if(v){ vino.scale.y = v.alto - v.basso; vino.position.set(OSTE.x - 0.080, (v.alto + v.basso) / 2, OSTE.z - 0.50); }

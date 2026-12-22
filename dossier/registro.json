@@ -14,9 +14,6 @@
         "en": "From the sources: four millstones in a row on a basalt paving, perhaps built in a single phase, the oven at the back, the stone kneading machine with its blade, the supports of a counter against the wall (Monteix, Aho, Delvigne-Ryrko, Watel, “Pompéi, Pistrina”, <em>Chronique</em> of the École française de Rome, 2015, read on pompeiiinpictures.com; Mau 1886, p. 47, cited from there). <strong>Hypothesis</strong>: the 10 × 20 m plot, taken from a house of the generator, and all the measurements, because the 1:100 survey has not been read; the shape of the oven, the shelves, the plaster, which part is roofed and which open to the sky. The door opens onto Via della Fortuna and not Vicolo Storto, which is not in the scene; the kneading machine, which had a room of its own, stands in the same hall: staging. The baker is a Blender figure (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): face, build, woollen tunic and sandals are hypotheses, the kneading gesture is written by hand, staging. The 81 loaves in the closed oven belong to the bakery of Modestus, VII.1.36, not to this one."
       },
       "codice": {
-        "src/app.js": {
-          "ipotesi": 1
-        },
         "src/scene/panificio.js": {
           "ipotesi": 2,
           "regia": 1
@@ -36,12 +33,31 @@
         "en": "From the sources (pompeiiinpictures.com, I.8.8, with Varone and Stefani 2009 and Fröhlich 1991, L8): the marble counter with three arms and its dolia, the entrance on the west side, the start of a staircase, the two doors at the back, the lararium and who is painted on it. <strong>Hypothesis</strong>: the 12 × 20 m plot, taken from a house of the generator, and all the measurements; the number of dolia on the north and west arms, the exact place of the lararium between the doors, the plaster, the roof, the vessels, the shelves and the amphorae. The figures of the lararium are simplified outlines: design. The host and the customer are Blender figures (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): faces, builds, tunics and sandals are hypotheses, the gestures are written by hand, staging."
       },
       "codice": {
-        "src/app.js": {
-          "ipotesi": 1
-        },
         "src/scene/caupona.js": {
           "ipotesi": 2,
           "disegno": 1
+        }
+      }
+    },
+    {
+      "id": "fullonica",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-22",
+      "titolo": {
+        "it": "La lavanderia di Stefano (I.6.7) e il fullone",
+        "en": "The laundry of Stephanus (I.6.7) and the fuller"
+      },
+      "testo": {
+        "it": "Dalle fonti (pompeiiinpictures.com, I.6.7, con il pannello del Parco, Della Corte 1965 e Varone e Stefani 2009): il vestibolo, l'atrio con la vasca dell'impluvio trasformata in vasca di lavaggio, le grandi vasche in fondo con i gradini e le vaschette per pestare i panni, il portico adattato ad asciugatoio, una pressa. <strong>Ipotesi</strong>: il lotto di 8 × 20 m, preso da una casa del generatore, e tutte le misure; le vaschette più vicine alla porta e con il muretto basso davanti, per vederle dalla strada; la pressa nell'atrio; i panni stesi, le giare, l'intonaco e il tetto; le stanze accanto al vestibolo, chiuse. I colori dei panni sono disegno. Il fullone è una figura di Blender (<code>strumenti/blender/protagonisti.py</code>; corpo, pelle e capelli MakeHuman, CC0): volto, corporatura e tunica sono ipotesi, il gesto è scritto a mano, regia.",
+        "en": "From the sources (pompeiiinpictures.com, I.6.7, with the Park's information board, Della Corte 1965 and Varone and Stefani 2009): the vestibule, the atrium with the impluvium basin turned into a washing vat, the large vats at the back with their steps and the small treading stalls, the portico adapted for drying, a press. <strong>Hypothesis</strong>: the 8 × 20 m plot, taken from a house of the generator, and all the measurements; the treading stalls nearer the door and with a low front wall, so that they can be seen from the street; the press in the atrium; the cloths hung to dry, the jars, the plaster and the roof; the rooms next to the vestibule, closed. The colours of the cloths are design. The fuller is a Blender figure (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): face, build and tunic are hypotheses, the gesture is written by hand, staging."
+      },
+      "codice": {
+        "src/scene/fullonica.js": {
+          "ipotesi": 1,
+          "disegno": 1
+        },
+        "src/scene/visitabili.js": {
+          "ipotesi": 1
         }
       }
     },
