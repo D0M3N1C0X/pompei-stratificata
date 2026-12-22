@@ -24,6 +24,6 @@
     "src/sistemi/qualita.js",
     "src/sistemi/comandi.js",
     "src/sistemi/camminata.js",
-    "src/sistemi/dissolvenza.js", "src/sistemi/colore.js", "src/sistemi/raggi.js"
+    "src/sistemi/dissolvenza.js", "src/sistemi/colore.js", "src/sistemi/raggi.js", "src/sistemi/sorgenti.js"
   ]
 }

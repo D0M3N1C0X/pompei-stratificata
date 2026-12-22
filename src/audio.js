@@ -393,6 +393,21 @@ export const AUDIO = (function(){
   }
   const BOTTEGA = [[coccio_, 1.2, 4.5, 0.05], [voice_, 1.0, 3.2, 0.06], [pestello_, 6, 14, 0.07]];
   let vicinoBottega = 0, vicinoFontana = 0, acquaG = null, acquaSrc = null;
+  // un canale per lato (22/12/2026): il suono diretto passa da un bilanciamento
+  // destra-sinistra e da un filtro che toglie gli acuti con la distanza, come
+  // fa l'aria; il riverbero resta uguale da tutte le parti [regia]
+  let canaleB = null, canaleF = null;
+  function canale(){
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 18000; lp.Q.value = 0.5;
+    lp.connect(dry);
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if(pan) pan.connect(lp);
+    return { ingresso: pan || lp, pan, lp };
+  }
+  function orienta(c, forza, lato){
+    if(c.pan) c.pan.pan.setTargetAtTime(lato, now(), 0.15);
+    c.lp.frequency.setTargetAtTime(1800 + 16000 * forza * forza, now(), 0.3);
+  }
   let bottegaQueue = [];
   // l'acqua che cade nella vasca della fontana: rumore filtrato, continuo,
   // che sale avvicinandosi [regia]
@@ -401,7 +416,8 @@ export const AUDIO = (function(){
     acquaSrc = noiseSrc();
     const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1500; hp.Q.value = 0.5;
     acquaG = ctx.createGain(); acquaG.gain.value = 0;
-    acquaSrc.connect(hp).connect(acquaG); acquaG.connect(dry); acquaG.connect(wet);
+    if(!canaleF) canaleF = canale();
+    acquaSrc.connect(hp).connect(acquaG); acquaG.connect(canaleF.ingresso); acquaG.connect(wet);
     acquaSrc.start();
   }
   // la pioggia: rumore filtrato largo, più forte della fontana [regia]
@@ -418,11 +434,15 @@ export const AUDIO = (function(){
     }
     pioggiaG.gain.setTargetAtTime(0.09 * pioggiaF, now(), 0.8);
   }
-  function setVicino(bottega, fontana){
+  // forza da 0 a 1; lato da −1 (sinistra) a +1 (destra): src/sistemi/sorgenti.js
+  function setVicino(bottega, fontana, latoBottega = 0, latoFontana = 0){
     vicinoBottega = Math.max(0, Math.min(1, bottega || 0));
     vicinoFontana = Math.max(0, Math.min(1, fontana || 0));
     if(!ready || !on) return;
+    if(!canaleB) canaleB = canale();
+    orienta(canaleB, vicinoBottega, latoBottega);
     acqua();
+    orienta(canaleF, vicinoFontana, latoFontana);
     acquaG.gain.setTargetAtTime(0.11 * vicinoFontana * vicinoFontana, now(), 0.4);
   }
 
@@ -450,7 +470,11 @@ export const AUDIO = (function(){
     for(const e of bottegaQueue){
       while(e.next < horizon){
         const g = e.gain * vicinoBottega * vicinoBottega;
-        if(g > 0.002){ try { e.fn(Math.max(e.next, t + 0.02), g * rnd(0.7, 1.25)); } catch(err){} }
+        // il suono diretto della bottega va nel suo canale, con il suo lato
+        if(g > 0.002){
+          const d = dry; if(canaleB) dry = canaleB.ingresso;
+          try { e.fn(Math.max(e.next, t + 0.02), g * rnd(0.7, 1.25)); } catch(err){} finally { dry = d; }
+        }
         e.next += rnd(e.lo, e.hi);
       }
     }
