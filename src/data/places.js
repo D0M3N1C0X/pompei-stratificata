@@ -38,6 +38,8 @@ export const PLACES = [
   { id:"caupona", x:21.2, z:15.3, y:3, from:0, to:7 },
   // la lavanderia di Stefano, con il fullone (scene/fullonica.js)
   { id:"fullonica", x:0.44, z:15.3, y:3, from:0, to:7 },
+  // l'officina di Vero, con il fabbro all'incudine (scene/officina.js)
+  { id:"officina", x:6.57, z:15.3, y:3, from:0, to:7 },
   // accanto al punto d'ingresso: di che cosa sono fatti strada e muri
   { id:"materiali", x:-74, z:14.6, y:2.4, from:0, to:7 },
   // accanto: chi sono le persone che si vedono, fase per fase, e da dove vengono

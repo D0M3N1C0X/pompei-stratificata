@@ -435,6 +435,20 @@ export const AUDIO = (function(){
     pioggiaG.gain.setTargetAtTime(0.09 * pioggiaF, now(), 0.8);
   }
   // forza da 0 a 1; lato da −1 (sinistra) a +1 (destra): src/sistemi/sorgenti.js
+  // il martello sull'incudine: tre parziali non armoniche che si spengono e un
+  // colpo secco. forza 0–1 secondo la distanza; sintesi [regia]
+  function martello(forza){
+    if(!ready || !on) return;
+    const t = now(), f0 = rnd(1450, 1560), g0 = 0.10 * forza * forza;
+    if(g0 < 0.0005) return;
+    for(const [k, g, dura] of [[1, 1, 0.55], [2.76, 0.5, 0.32], [5.4, 0.25, 0.16]]){
+      const o = ctx.createOscillator(), v = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f0 * k;
+      v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(Math.max(0.0002, g0 * g), t + 0.003); v.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+      o.connect(v); v.connect(dry); v.connect(wet); o.start(t); o.stop(t + dura + 0.05);
+    }
+    burst(t, 0.05, 'bandpass', 900, 0.8, g0 * 1.4);
+  }
   function setVicino(bottega, fontana, latoBottega = 0, latoFontana = 0){
     vicinoBottega = Math.max(0, Math.min(1, bottega || 0));
     vicinoFontana = Math.max(0, Math.min(1, fontana || 0));
@@ -544,7 +558,7 @@ export const AUDIO = (function(){
     else master.gain.setTargetAtTime(0.9, now(), 0.5);
   });
 
-  return { init, setEnabled, setEpoch, playFootstep, setVicino, setPioggia, isOn: () => on, isReady: () => ready };
+  return { init, setEnabled, setEpoch, playFootstep, martello, setVicino, setPioggia, isOn: () => on, isReady: () => ready };
 })();
 
 /* =====================================================================
