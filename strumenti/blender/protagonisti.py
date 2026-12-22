@@ -1,0 +1,561 @@
+# =====================================================================
+# I PROTAGONISTI: poche figure molto curate, per i punti dove ci si ferma.
+#
+#   python protagonisti.py fornaio [--uscita cartella] [--prova]
+#
+# Gira con il modulo bpy (pip install bpy) o dentro Blender. Serve MPFB
+# (https://github.com/makehumancommunity/mpfb2) e il pacchetto CC0
+# makehuman_system_assets_cc0.zip.
+#
+# Rispetto alle figure della folla (figure_romane.py):
+#   · corpo intero di MakeHuman, con il volto e le dita articolate;
+#   · la tunica è un rettangolo di lana cucito ai lati e sulle spalle, come
+#     nelle tuniche romane, e la cintura lo stringe: le pieghe vengono dalla
+#     simulazione, non sono disegnate;
+#   · le pieghe fini si trasferiscono in una normal map, così la veste che
+#     va nel sito resta leggera.
+#
+# Volto, corporatura, tinta e misure della tunica sono IPOTESI.
+# =====================================================================
+import bpy, bmesh, os, sys, math, json, time
+import numpy as np
+from mathutils import Vector, Matrix, Quaternion
+import addon_utils
+
+addon_utils.enable('bl_ext.user_default.mpfb', default_set=True)
+from bl_ext.user_default.mpfb.services.humanservice import HumanService
+from bl_ext.user_default.mpfb.services.locationservice import LocationService
+from bl_ext.user_default.mpfb.services.targetservice import TargetService
+
+DATI = LocationService.get_user_data
+lin = lambda c: tuple((v / 255) ** 2.2 for v in c) + (1,)
+
+CHI = {
+    'fornaio': dict(
+        macro={'gender': 1.0, 'age': 0.80, 'muscle': 0.62, 'weight': 0.62, 'proportions': 0.45, 'height': 0.38,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.86, 'african': 0.08, 'asian': 0.06}},
+        volto={'nose/nose-hump-incr': 0.5, 'nose/nose-scale-horiz-incr': 0.3, 'chin/chin-width-incr': 0.35,
+               'head/head-square': 0.3, 'cheek/l-cheek-bones-incr': 0.3, 'cheek/r-cheek-bones-incr': 0.3,
+               'forehead/forehead-scale-vert-decr': 0.2, 'eyes/l-eye-bag-incr': 0.35, 'eyes/r-eye-bag-incr': 0.35},
+        pelle='old_caucasian_male', tinta=(0.76, 0.66, 0.56), capelli='short04', col_capelli=(0.17, 0.14, 0.115),
+        sopracciglia='eyebrow009', lana=(214, 202, 176), orlo=0.47),
+}
+
+T0 = time.time()
+def dico(*a): print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
+
+
+def materiale(nome, colore=(1, 1, 1, 1), ruv=0.8, img=None, alfa=False, tinta=None):
+    m = bpy.data.materials.new(nome); m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = n['Principled BSDF']; b.inputs['Base Color'].default_value = colore; b.inputs['Roughness'].default_value = ruv
+    if img:
+        t = n.new('ShaderNodeTexImage'); t.image = img
+        if tinta:
+            a = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
+            a[:, :3] *= np.array(tinta, dtype=np.float32); img.pixels.foreach_set(a.ravel()); img.update(); img.pack()
+        l.new(t.outputs['Color'], b.inputs['Base Color'])
+        if alfa: l.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    return m
+
+
+def rilievo(m, forza=0.35):
+    n, l = m.node_tree.nodes, m.node_tree.links
+    t = next(x for x in n if x.type == 'TEX_IMAGE'); b = n.new('ShaderNodeBump')
+    b.inputs['Strength'].default_value = forza; b.inputs['Distance'].default_value = 0.0025
+    l.new(t.outputs['Color'], b.inputs['Height']); l.new(b.outputs['Normal'], n['Principled BSDF'].inputs['Normal'])
+
+
+def corpo(sp):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable('bl_ext.user_default.mpfb', default_set=True)
+    base = HumanService.create_human(macro_detail_dict=sp['macro'])
+    radice = LocationService.get_mpfb_data('targets')
+    for t, w in sp['volto'].items():
+        f = os.path.join(radice, t + '.target.gz')
+        if os.path.exists(f): TargetService.load_target(base, f, weight=w)
+        else: dico('MANCA il modificatore', t)
+    HumanService.add_builtin_rig(base, 'game_engine')
+    rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    prima = set(bpy.data.objects)
+    for tipo, nome, file, at in [('eyes', 'high-poly', 'high-poly.mhclo', 'Eyes'),
+                                 ('eyebrows', sp['sopracciglia'], sp['sopracciglia'] + '.mhclo', 'Eyebrows'),
+                                 ('eyelashes', 'eyelashes01', 'eyelashes01.mhclo', 'Eyelashes'),
+                                 ('hair', sp['capelli'], sp['capelli'] + '.mhclo', 'Hair')]:
+        HumanService.add_mhclo_asset(os.path.join(DATI(tipo), nome, file), base, asset_type=at, subdiv_levels=0, material_type='MAKESKIN')
+    acc = [o for o in bpy.data.objects if o not in prima and o.type == 'MESH']
+    # il corpo definitivo: forma cotta, senza le geometrie di servizio
+    if base.data.shape_keys:
+        dg = bpy.context.evaluated_depsgraph_get()
+        co = np.empty(len(base.data.vertices) * 3, dtype=np.float32)
+        tot = None
+        base.shape_key_add(name='somma', from_mix=True)
+        base.data.shape_keys.key_blocks['somma'].data.foreach_get('co', co)
+        base.shape_key_clear(); base.data.vertices.foreach_set('co', co); base.data.update()
+    for mod in list(base.modifiers):
+        if mod.type != 'ARMATURE': base.modifiers.remove(mod)
+    ig = base.vertex_groups['body'].index
+    bm = bmesh.new(); bm.from_mesh(base.data); d = bm.verts.layers.deform.active
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[d].get(ig, 0) < 0.5], context='VERTS')
+    bm.to_mesh(base.data); bm.free()
+    ossa = {b.name for b in rig.data.bones}
+    for o in [base] + acc:
+        for g in [g for g in o.vertex_groups if g.name not in ossa]: o.vertex_groups.remove(g)
+        for p in o.data.polygons: p.use_smooth = True
+    base.name = 'corpo'
+    cart = os.path.join(DATI('skins'), sp['pelle'])
+    png = [os.path.join(cart, f) for f in os.listdir(cart) if f.endswith('diffuse.png')][0]
+    base.data.materials.clear()
+    base.data.materials.append(materiale('pelle', ruv=0.5, img=bpy.data.images.load(png), tinta=tuple(0.55 + 0.45 * c / 0.8 for c in sp['tinta'])))
+    rilievo(base.data.materials[0])
+    for o in acc:
+        im = next((n.image for m in o.data.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+        chi = next((k for k in ('eyebrow', 'eyelash', 'high-poly', sp['capelli']) if k in o.name), 'altro')
+        if chi == 'high-poly' and im: senza_cornea(o, im)
+        o.data.materials.clear()
+        o.data.materials.append(materiale({'eyebrow': 'ciglia', 'eyelash': 'ciglia', 'high-poly': 'occhi'}.get(chi, 'capelli'),
+                                          ruv=0.12 if chi == 'high-poly' else 0.95, img=im, alfa=chi != 'high-poly',
+                                          tinta=tuple(c * 4.5 for c in sp['col_capelli']) if chi in (sp['capelli'], 'eyebrow') else None))
+    dico('corpo', len(base.data.vertices), 'vertici', [o.name for o in acc])
+    return base, rig, acc
+
+
+def smooth(a, b, v):
+    t = max(0.0, min(1.0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def senza_cornea(o, im):
+    """L'occhio di MakeHuman ha un guscio trasparente: nel sito costerebbe
+    una passata con la trasparenza. Si toglie, e il lucido va sull'iride."""
+    w, h = im.size; a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)[:, :, 3]
+    uv = o.data.uv_layers.active.data; bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); via = []
+    for p in o.data.polygons:
+        c = sum((uv[i].uv for i in p.loop_indices), Vector((0, 0))) / p.loop_total
+        if a[int(c.y * h) % h, int(c.x * w) % w] < 0.5: via.append(bm.faces[p.index])
+    dico('occhi: tolte', len(via), 'facce su', len(bm.faces))
+    bmesh.ops.delete(bm, geom=via, context='FACES'); bm.to_mesh(o.data); bm.free()
+
+
+def gira(rig, osso, verso):
+    """punta l'osso nella direzione data (coordinate del mondo)"""
+    pb = rig.pose.bones[osso]; bpy.context.view_layer.update()
+    ora = (pb.tail - pb.head).normalized()
+    q = ora.rotation_difference(Vector(verso).normalized())
+    m = Matrix.Translation(pb.head) @ q.to_matrix().to_4x4() @ Matrix.Translation(-pb.head) @ pb.matrix
+    pb.matrix = m; bpy.context.view_layer.update()
+
+
+def pesa(ob, base, rig, solo=None):
+    """Pesi della veste dalla pelle (posata) più vicina, sfumati sui vicini; poi
+    la veste si riporta alla posa di riposo con l'inverso della deformazione."""
+    from mathutils.kdtree import KDTree
+    dg = bpy.context.evaluated_depsgraph_get(); ev = base.evaluated_get(dg)
+    kd = KDTree(len(ev.data.vertices))
+    for i, v in enumerate(ev.data.vertices): kd.insert(base.matrix_world @ v.co, i)
+    kd.balance()
+    escl = ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'head', 'foot', 'ball', 'calf')
+    if solo: escl = tuple(b.name for b in rig.data.bones if not b.name.startswith(solo))
+    # sotto il giro manica la stoffa segue il busto: con i pesi del braccio si
+    # alzava come un'ala a ogni gesto
+    sotto = ob.data.attributes.get('sotto')
+    nomi = [b.name for b in rig.data.bones]; pos = {n: i for i, n in enumerate(nomi)}
+    gb = [g.name for g in base.vertex_groups]; n = len(ob.data.vertices)
+    W = np.zeros((n, len(nomi)))
+    for v in ob.data.vertices:
+        busto = sotto and sotto.data[v.index].value > 0.02
+        for _, i, d in kd.find_n(v.co, 60 if busto else 6):
+            for g in base.data.vertices[i].groups:
+                b = gb[g.group]
+                if b in pos and not b.startswith(escl) and not (busto and b.startswith(('upperarm', 'lowerarm', 'clavicle'))): W[v.index, pos[b]] += g.weight / (d + 0.01)
+    W[W.sum(1) == 0, pos['pelvis']] = 1; W /= W.sum(1, keepdims=True)
+    e = np.array([x.vertices[:] for x in ob.data.edges])
+    for _ in range(14):
+        S = W.copy(); c = np.ones(n)
+        np.add.at(S, e[:, 0], W[e[:, 1]]); np.add.at(S, e[:, 1], W[e[:, 0]])
+        np.add.at(c, e[:, 0], 1); np.add.at(c, e[:, 1], 1); W = S / c[:, None]
+    ordine = np.argsort(-W, axis=1)
+    for r in range(n): W[r, ordine[r, 4:]] = 0
+    W /= W.sum(1, keepdims=True)
+    M = np.array([np.array(rig.pose.bones[b].matrix @ rig.data.bones[b].matrix_local.inverted()) for b in nomi])
+    co = np.array([v.co[:] + (1,) for v in ob.data.vertices])
+    T = np.einsum('vb,bij->vij', W, M); r = np.linalg.solve(T, co[:, :, None])[:, :3, 0]
+    ob.data.vertices.foreach_set('co', r.ravel()); ob.data.update()
+    for j, b in enumerate(nomi):
+        idx = np.nonzero(W[:, j] > 0.004)[0]
+        if len(idx):
+            g = ob.vertex_groups.new(name=b)
+            for i in idx: g.add([int(i)], float(W[i, j]), 'REPLACE')
+    ob.parent = rig; md = ob.modifiers.new('scheletro', 'ARMATURE'); md.object = rig
+
+
+def sandali(rig, base):
+    """Suola di cuoio e tre strisce per piede: la forma semplice della solea,
+    il sandalo di casa e di bottega [ipotesi]."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import convex_hull_2d
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    rig.animation_data_clear(); bpy.context.view_layer.update()
+    alb = BVHTree.FromObject(base, bpy.context.evaluated_depsgraph_get()); V, F = [], []
+    for s in (1, -1):
+        pie = [v.co for v in base.data.vertices if v.co.x * s > 0 and v.co.z < 0.03]
+        z0 = min(c.z for c in pie); P = [Vector((c.x, c.y)) for c in pie]; H = [P[i] for i in convex_hull_2d(P)]
+        c = sum(H, Vector((0, 0))) / len(H)
+        # distanza dal centro al bordo, dal guscio convesso
+        def raggio(d):
+            r = 9.0
+            for j in range(len(H)):
+                a, b = H[j] - c, H[(j + 1) % len(H)] - c; e = b - a; k = d.x * e.y - d.y * e.x
+                if abs(k) > 1e-12:
+                    t = (a.x * e.y - a.y * e.x) / k; u = (a.x * d.y - a.y * d.x) / k
+                    if t > 0 and -1e-6 <= u <= 1 + 1e-6: r = min(r, t)
+            return r if r < 9 else 0.05
+        o = len(V)
+        for z in (z0 + 0.002, z0 - 0.012):
+            for i in range(40):
+                d = Vector((math.cos(2 * math.pi * i / 40), math.sin(2 * math.pi * i / 40))); q = c + d * (raggio(d) + 0.004); V.append((q.x, q.y, z))
+        F += [(o + i, o + (i + 1) % 40, o + 40 + (i + 1) % 40, o + 40 + i) for i in range(40)] + [tuple(o + i for i in range(39, -1, -1)), tuple(o + 40 + i for i in range(40))]
+        y0, y1 = min(p.y for p in P), max(p.y for p in P); L = y1 - y0
+        cx = lambda y: sum(p.x for p in P if abs(p.y - y) < 0.02) / max(1, sum(abs(p.y - y) < 0.02 for p in P))
+        for quota, incl, semi in ((0.27, 0.0, .009), (0.50, 0.35, .008), (0.80, 1.0, .008)):
+            y = y0 + L * quota; ce = Vector((cx(y), y, z0 + 0.012 + 0.045 * incl)); n1, o = 24, len(V)
+            for k in (-1, 1):
+                for i in range(n1 + 1):
+                    a = math.pi * i / n1 if incl < 1 else 2 * math.pi * i / n1
+                    d = Vector((math.cos(a), 0, math.sin(a))) if incl < 1 else Vector((math.cos(a), math.sin(a), 0.25 * math.sin(a)))
+                    lar = Vector((0, k * semi, 0)) if incl < 1 else Vector((0, 0, k * semi))
+                    hit = alb.ray_cast(ce + lar + d * 0.14, -d, 0.14)[0]
+                    V.append((hit + d * 0.0035) if hit else (ce + lar + d * 0.04))
+            F += [(o + i, o + i + 1, o + n1 + 2 + i, o + n1 + 1 + i) for i in range(n1)]
+    me = bpy.data.meshes.new('sandali'); me.from_pydata([tuple(v) for v in V], [], F)
+    ob = bpy.data.objects.new('sandali', me); bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons: p.use_smooth = len(p.vertices) == 4
+    me.materials.append(materiale('cuoio', lin((96, 62, 40)), 0.7)); me.materials[0].use_backface_culling = False
+    pesa(ob, base, rig, ('foot', 'ball', 'calf')); dico('sandali', len(V), 'vertici'); return ob
+
+
+def cintura(rig, base, mis):
+    me = bpy.data.meshes.new('cintura'); V, F = [], []; n, prof = 64, [(.016, .0), (.013, .006), (-.013, .006), (-.016, .0)]
+    for z, o in prof:
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            V.append((math.cos(a) * (mis['vx'] + 0.031 + o), mis['cy'] + math.sin(a) * (mis['vy'] + 0.031 + o), mis['zv'] + z))
+    F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(3) for i in range(n)]
+    me.from_pydata(V, [], F); ob = bpy.data.objects.new('cintura', me); bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    me.materials.append(materiale('cintura', lin((86, 58, 38)), 0.55)); pesa(ob, base, rig); return ob
+
+
+def tunica(sp, base, rig):
+    """Il rettangolo di lana: due teli cuciti, stretti dalla cintura."""
+    B = rig.data.bones; H = max(v.co.z for v in base.data.vertices)
+    for l, s in (('l', 1), ('r', -1)): gira(rig, 'upperarm_' + l, (s, 0, -0.32)); gira(rig, 'lowerarm_' + l, (s, 0, -0.32))
+    spalla = rig.pose.bones['upperarm_l'].head.copy(); gomito = rig.pose.bones['lowerarm_l'].head.copy()
+    anche = B['thigh_l'].head_local.z
+    zv = anche + 0.115 * H / 1.7                                # la vita
+    ws = [v.co for v in base.data.vertices if abs(v.co.z - zv) < 0.015 and abs(v.co.x) < 0.25]
+    vx = max(abs(c.x) for c in ws); y0, y1 = min(c.y for c in ws), max(c.y for c in ws)
+    cy, vy = (y0 + y1) / 2, (y1 - y0) / 2
+    zalto = spalla.z + 0.085; largo = gomito.x * 0.86; zorlo = sp['orlo'] * H / 1.7
+    lungo = zalto - zorlo + 0.10                                # 10 cm in più: lo sbuffo sopra la cintura
+    passo = 0.0125; nx = int(2 * largo / passo); nz = int(lungo / passo)
+    collo = 0.105; bracc = 0.25                                 # mezza apertura del collo, altezza del giro manica
+    kv = int((zalto - zv + 0.07) / passo)                       # la riga che va sotto la cintura
+    V, F = [], []
+    cy_alto = spalla.y
+    id_ = lambda s, i, k: s * (nx + 1) * (nz + 1) + k * (nx + 1) + i
+    for s in (0, 1):
+        for k in range(nz + 1):
+            for i in range(nx + 1):
+                x = -largo + 2 * largo * i / nx
+                cala = 0.30 * max(0, abs(x) - spalla.x) + 0.055 * (min(abs(x), spalla.x) / spalla.x) ** 2 - 0.055
+                # i due teli nascono già cuciti: si aprono ad arco sotto la
+                # cucitura delle spalle e si richiudono sui fianchi
+                arco = math.sqrt(min(1, k * passo / 0.11))
+                sotto = smooth(bracc, bracc + 0.12, k * passo)
+                fianco = 1 - sotto * (abs(x) / largo) ** 8
+                largh = 0.165 - 0.075 * smooth(spalla.x, largo, abs(x)) * (1 - sotto)
+                V.append((x, cy_alto + (cy - cy_alto) * smooth(0, 0.35, k * passo) + (-1 if s == 0 else 1) * largh * arco * fianco, zalto - cala - k * passo))
+        for k in range(nz):
+            for i in range(nx):
+                q = (id_(s, i, k), id_(s, i + 1, k), id_(s, i + 1, k + 1), id_(s, i, k + 1))
+                F.append(q if s else q[::-1])
+    cuci = [(id_(0, i, 0), id_(1, i, 0)) for i in range(nx + 1) if abs(-largo + 2 * largo * i / nx) > collo]
+    cuci += [(id_(0, i, k), id_(1, i, k)) for i in (0, nx) for k in range(int(bracc / passo), nz + 1)]
+    def scollo(f):
+        i, k = V[f[0]][0], (f[0] % ((nx + 1) * (nz + 1))) // (nx + 1) * passo
+        x = sum(V[j][0] for j in f) / 4
+        return abs(x) < collo and k < (0.075 if f[0] < len(V) // 2 else 0.035) * math.sqrt(1 - (x / collo) ** 2)
+    F = [f for f in F if not scollo(f)]
+    originali = F; unisci = {b: a for a, b in cuci}
+    F = [tuple(unisci.get(i, i) for i in f) for f in F]
+    me = bpy.data.meshes.new('veste'); me.from_pydata(V, [], F)
+    riga = me.attributes.new('sotto', 'FLOAT', 'POINT')          # metri sotto il giro manica
+    for i in range(len(V)): riga.data[i].value = (i % ((nx + 1) * (nz + 1))) // (nx + 1) * passo - bracc
+    ob = bpy.data.objects.new('veste', me); bpy.context.scene.collection.objects.link(ob)
+    uv = me.uv_layers.new(name='UVMap')
+    for p in me.polygons:
+        s = 0 if originali[p.index][0] < len(V) // 2 else 1
+        for li in p.loop_indices:
+            q = originali[p.index][li - p.loop_start] % (len(V) // 2)
+            uv.data[li].uv = ((q % (nx + 1)) / nx * 0.49 + 0.5 * s + 0.005, 1 - (q // (nx + 1)) / nz * 0.99 - 0.005)
+    # la cintura: la riga kv scorre dal rettangolo all'ellisse della vita
+    fila = [id_(0, i, kv) for i in range(nx + 1)] + [id_(1, i, kv) for i in range(nx - 1, 0, -1)]
+    ob.shape_key_add(name='Basis'); sk = ob.shape_key_add(name='cinta')
+    for j, vi in enumerate(fila):
+        a = -math.pi / 2 - math.pi / 2 + 2 * math.pi * (j + 0.5) / len(fila)      # da −x, davanti (−y), a +x, dietro
+        # la stoffa in eccesso si arriccia sotto la cintura: 17 pieghe irregolari
+        o = 0.017 + 0.013 * math.sin(17 * a + 1.1 * math.sin(3 * a) + 0.6 * math.sin(5 * a + 1))
+        sk.data[vi].co = (math.cos(a) * (vx + o), cy + math.sin(a) * (vy + o), zv + 0.004 * math.sin(j * 0.9))
+    sk.value = 0; sk.keyframe_insert('value', frame=8); sk.value = 1; sk.keyframe_insert('value', frame=38)
+    g = ob.vertex_groups.new(name='spillo'); g.add(fila, 1.0, 'REPLACE')
+    co = base.modifiers.new('collisione', 'COLLISION'); base.collision.thickness_outer = 0.004; base.collision.cloth_friction = 6
+    cl = ob.modifiers.new('tessuto', 'CLOTH'); st = cl.settings
+    st.quality = 7; st.mass = 0.25; st.air_damping = 2; st.tension_stiffness = st.compression_stiffness = 18
+    st.shear_stiffness = 6; st.bending_stiffness = 0.08; st.vertex_group_mass = 'spillo'; st.pin_stiffness = 1
+    cl.collision_settings.distance_min = 0.004; cl.collision_settings.collision_quality = 3
+    chiavi = ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']
+    def segna(f):
+        for n in chiavi: rig.pose.bones[n].rotation_mode = 'QUATERNION'; rig.pose.bones[n].keyframe_insert('rotation_quaternion', frame=f)
+    segna(1); segna(40)
+    for l, s in (('l', 1), ('r', -1)): gira(rig, 'upperarm_' + l, (s * 0.42, -0.12, -0.9)); gira(rig, 'lowerarm_' + l, (s * 0.16, -0.72, -0.66))
+    segna(72)
+    N = 95; cl.point_cache.frame_start = 1; cl.point_cache.frame_end = N
+    sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, N
+    dico('tunica', len(V), 'vertici, simulo')
+    for f in range(1, N + 1):
+        sc.frame_set(f)
+        if f % 30 == 0: dico('  fotogramma', f)
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    P = [ob.matrix_world @ v.co for v in ev.data.vertices]
+    ob.modifiers.clear(); ob.shape_key_clear(); ob.vertex_groups.clear()
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
+    for v, p in zip(bm.verts, P): v.co = p
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    for _ in range(6):                                           # gli orli tagliati, senza dentini
+        nuovi = [(v, (v.co * 2 + sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary), Vector())) / 4) for v in bm.verts
+                 if v.is_boundary and sum(e.is_boundary for e in v.link_edges) == 2]
+        for v, c in nuovi: v.co = c
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data); bm.free()
+    for p in ob.data.polygons: p.use_smooth = True
+    ob.data.materials.append(materiale('veste', lin(sp['lana']), 0.92))
+    base.modifiers.remove(co)
+    dico('tunica pronta', [round(x, 2) for x in (zv, vx, vy, zalto, zorlo, largo)])
+    # l'inverso della posa: la veste torna alla posa di riposo del corpo, con i
+    # pesi presi dalla pelle più vicina
+    pesa(ob, base, rig)
+    return ob, dict(zv=zv, vx=vx, vy=vy, cy=cy)
+
+
+def foto(file, occhio, mira, w=700, h=1000, campioni=40, lente=70):
+    sc = bpy.context.scene
+    for o in [o for o in bpy.data.objects if o.type in ('LIGHT', 'CAMERA')]: bpy.data.objects.remove(o)
+    c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); c.data.lens = lente
+    c.location = occhio; c.rotation_euler = (Vector(mira) - Vector(occhio)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = c
+    for pos, e, d, col in (((-1.6, -2.4, 2.8), 130, 0.9, (1, .93, .84)), ((2.4, -1.2, 1.6), 30, 1.8, (.8, .9, 1)), ((0.6, 2.2, 2.6), 35, 0.8, (1, .95, .9))):
+        L = bpy.data.lights.new('l', 'AREA'); L.energy = e; L.size = d; L.color = col
+        o = bpy.data.objects.new('l', L); sc.collection.objects.link(o); o.location = pos
+        o.rotation_euler = (Vector((0, 0, 1.1)) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
+    if not sc.world: sc.world = bpy.data.worlds.new('w')
+    sc.world.use_nodes = True
+    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.16, 0.15, 0.14, 1)
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = campioni; sc.cycles.use_denoising = True
+    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.filepath = file
+    sc.view_settings.view_transform = 'AgX'
+    bpy.ops.render.render(write_still=True); dico('foto', file)
+
+
+def attivo(*ob):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in ob: o.select_set(True)
+    bpy.context.view_layer.objects.active = ob[-1]
+
+
+def togli_coperto(base, vesti):
+    """Via la pelle che sta sotto la veste: non si vede e pesa."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); ev = base.evaluated_get(dg)
+    alb = [BVHTree.FromObject(o, dg) for o in vesti]
+    cop = [any(b.ray_cast(v.co + v.normal * 0.001, v.normal, 0.20)[0] for b in alb) for v in ev.data.vertices]
+    bm = bmesh.new(); bm.from_mesh(base.data); bm.verts.ensure_lookup_table()
+    for _ in range(2): cop = [cop[v.index] and all(cop[e.other_vert(v).index] for e in v.link_edges) for v in bm.verts]
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if cop[v.index]], context='VERTS')
+    bm.to_mesh(base.data); bm.free(); dico('pelle rimasta', len(base.data.vertices), 'vertici')
+
+
+def cuoci(ob, tipo, lato, da=None, campioni=8):
+    """Cuoce normali o ombre di contatto in una immagine, dal modello fitto."""
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = campioni
+    im = bpy.data.images.new(ob.name + '-' + tipo.lower(), lato, lato)
+    if tipo != 'DIFFUSE': im.colorspace_settings.name = 'Non-Color'
+    n = ob.data.materials[0].node_tree.nodes; t = n.new('ShaderNodeTexImage'); t.image = im
+    for x in n: x.select = False
+    t.select = True; n.active = t
+    # il resto della figura non deve fare ombra: lascerebbe macchie sulla stoffa
+    via = [o for o in bpy.data.objects if o.type == 'MESH' and o not in (ob, da) and not o.hide_render]
+    for o in via: o.hide_render = True
+    if da: attivo(da, ob)
+    else: attivo(ob)
+    bpy.ops.object.bake(type=tipo, use_selected_to_active=bool(da), cage_extrusion=0.012, max_ray_distance=0.03, margin=8)
+    for o in via: o.hide_render = False
+    # i punti che il raggio ha mancato restano neri: normale piatta, niente ombra
+    a = np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4); buco = a[:, :3].sum(1) < 0.02
+    if tipo == 'NORMAL': buco |= a[:, 2] < 0.35; a[buco, :3] = (0.5, 0.5, 1)
+    dico('cottura', tipo, 'punti mancati', round(100 * buco.mean(), 1), '%')
+    im.pixels.foreach_set(a.ravel()); im.update()
+    n.remove(t); im.pack(); return im
+
+
+def collega_normali(m, im):
+    n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']
+    for k in list(b.inputs['Normal'].links): l.remove(k)
+    t = n.new('ShaderNodeTexImage'); t.image = im; nm = n.new('ShaderNodeNormalMap')
+    l.new(t.outputs['Color'], nm.inputs['Color']); l.new(nm.outputs['Normal'], b.inputs['Normal'])
+
+
+def alleggerisci(sp, veste, triangoli=7000, lato=1024):
+    """La veste del sito: pochi triangoli, le pieghe nella normal map e le ombre
+    fra le pieghe nel colore."""
+    alta = veste.copy(); alta.data = veste.data.copy(); alta.name = 'alta'; bpy.context.scene.collection.objects.link(alta)
+    sm = alta.modifiers.new('s', 'SUBSURF'); sm.levels = sm.render_levels = 1
+    d = veste.modifiers.new('d', 'DECIMATE'); d.ratio = triangoli / (2 * len(veste.data.polygons))
+    with bpy.context.temp_override(object=veste, active_object=veste): 
+        bpy.ops.object.modifier_move_to_index(modifier='d', index=0); bpy.ops.object.modifier_apply(modifier='d')
+    # le UV del telaio si strappano dove la riduzione attraversa una cucitura
+    attivo(veste); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
+    m = veste.data.materials[0]
+    nor = cuoci(veste, 'NORMAL', lato, alta); ao = cuoci(veste, 'AO', lato, alta, 24)
+    bpy.data.objects.remove(alta, do_unlink=True)
+    a = np.array(ao.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1]; rng = np.random.default_rng(79)
+    lana = np.array([c / 255 for c in sp['lana']], dtype=np.float32)
+    # farina e uso: macchie larghe appena accennate [ipotesi]
+    g = rng.random((17, 17)); i = np.linspace(0, 15.999, lato); i0 = i.astype(int); f = i - i0; f = f * f * (3 - 2 * f)
+    r = g[i0] * (1 - f[:, None]) + g[i0 + 1] * f[:, None]; r = r[:, i0] * (1 - f) + r[:, i0 + 1] * f
+    trama = 1 + 0.05 * (r.reshape(-1, 1) - 0.5) + 0.035 * (rng.random((lato * lato, 1)) - 0.5)
+    ombra = (0.55 + 0.45 * a) ** (1 / 1.5); fredda = np.array([1, 1, 1]) * ombra + (1 - ombra) * np.array([0.10, 0.05, 0])
+    px = np.ones((lato * lato, 4), dtype=np.float32); px[:, :3] = np.clip(lana * fredda * trama, 0, 1)
+    col = bpy.data.images.new('veste-colore', lato, lato); col.pixels.foreach_set(px.ravel()); col.update(); col.pack()
+    n, l = m.node_tree.nodes, m.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = col
+    l.new(t.outputs['Color'], n['Principled BSDF'].inputs['Base Color']); collega_normali(m, nor)
+    dico('veste leggera', len(veste.data.polygons), 'triangoli')
+
+
+def orienta_mano(rig, l, verso, lato):
+    """dita verso «verso», palmo in basso: il pollice guarda il centro"""
+    gira(rig, 'hand_' + l, verso)
+    pb = rig.pose.bones; asse = Vector(verso).normalized()
+    ora = pb['index_01_' + l].head - pb['pinky_01_' + l].head; ora = (ora - asse * ora.dot(asse)).normalized()
+    vuole = Vector((-lato, 0, 0)); vuole = (vuole - asse * vuole.dot(asse)).normalized()
+    ang = ora.angle(vuole) * (1 if ora.cross(vuole).dot(asse) > 0 else -1); h = pb['hand_' + l]
+    h.matrix = Matrix.Translation(h.head) @ Matrix.Rotation(ang, 4, asse) @ Matrix.Translation(-h.head) @ h.matrix
+    bpy.context.view_layer.update()
+
+
+def braccio(rig, l, lato, polso, gomito_verso):
+    """due ossa verso il polso voluto, con il gomito dalla parte indicata"""
+    pb = rig.pose.bones; bpy.context.view_layer.update()
+    A = pb['upperarm_' + l].head.copy(); a = pb['upperarm_' + l].length; b = pb['lowerarm_' + l].length
+    v = Vector(polso) - A; d = min(v.length, (a + b) * 0.995); u = v.normalized()
+    x = (a * a + d * d - b * b) / (2 * d); h = math.sqrt(max(0, a * a - x * x))
+    q = Vector(gomito_verso); q = (q - u * q.dot(u)).normalized(); G = A + u * x + q * h
+    gira(rig, 'upperarm_' + l, G - A); gira(rig, 'lowerarm_' + l, A + u * d - pb['lowerarm_' + l].head)
+
+
+def impasta(rig, base, piano=0.86, fps=24, durata=1.75):
+    """Il gesto: il peso va avanti sulle mani, si piega la pasta, si torna.
+    È un movimento scritto a mano, non ripreso da un corpo vero [regia]."""
+    sc = bpy.context.scene; sc.render.fps = fps; n = round(fps * durata); sc.frame_start, sc.frame_end = 0, n
+    rig.animation_data_clear(); vis = []
+    for o in rig.children:
+        for m in o.modifiers: vis.append(m); m.show_viewport = False
+    pb = rig.pose.bones; dita = [b for b in pb if b.name.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb')]
+    fianco = pb['pelvis'].bone.head_local.copy()
+    for f in range(n + 1):
+        t = 2 * math.pi * f / n; sp_ = 0.5 - 0.5 * math.cos(t)          # 0 indietro, 1 tutto il peso avanti
+        for b in pb: b.matrix_basis = Matrix()
+        bpy.context.view_layer.update()
+        pb['pelvis'].matrix = Matrix.Translation((0.006 * math.sin(t), -0.035 * sp_, -0.012 * sp_)) @ pb['pelvis'].matrix; bpy.context.view_layer.update()
+        for o, k in (('spine_01', 7), ('spine_02', 8), ('spine_03', 7)):
+            h = pb[o].head.copy(); R = Matrix.Rotation(math.radians(k + 4.5 * sp_), 4, 'X') @ Matrix.Rotation(math.radians(1.1 * math.sin(t)), 4, 'Z')
+            pb[o].matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ pb[o].matrix; bpy.context.view_layer.update()
+        h = pb['head'].head.copy(); R = Matrix.Rotation(math.radians(5 - 4 * sp_), 4, 'X')
+        pb['head'].matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ pb['head'].matrix; bpy.context.view_layer.update()
+        # i piedi restano a terra
+        for l, s in (('l', 1), ('r', -1)):
+            A = pb['thigh_' + l].head.copy(); P = rig.data.bones['foot_' + l].head_local.copy(); a, b = pb['thigh_' + l].length, pb['calf_' + l].length
+            v = P - A; d = min(v.length, (a + b) * 0.999); u = v.normalized(); x = (a * a + d * d - b * b) / (2 * d); hh = math.sqrt(max(0, a * a - x * x))
+            q = Vector((0, -1, 0)); q = (q - u * q.dot(u)).normalized(); K = A + u * x + q * hh
+            gira(rig, 'thigh_' + l, K - A); gira(rig, 'calf_' + l, P - pb['calf_' + l].head)
+            pb['foot_' + l].matrix = Matrix.Translation(pb['foot_' + l].head) @ rig.data.bones['foot_' + l].matrix_local.to_3x3().to_4x4(); bpy.context.view_layer.update()
+            fase = 0.5 - 0.5 * math.cos(t - (0 if s > 0 else 0.35))
+            polso = (s * (0.115 - 0.02 * fase), -0.30 - 0.15 * fase, piano + 0.125 - 0.035 * fase + 0.03 * max(0, -math.sin(t)))
+            braccio(rig, l, s, polso, (s * 0.8, 0.5, -0.5))
+            orienta_mano(rig, l, (-s * 0.22, -1, -0.30 - 0.18 * (1 - fase)), s)
+            for b in [b for b in dita if b.name.endswith('_' + l)]:
+                pol = b.name.startswith('thumb'); c = (6 if pol else 13) + (4 if pol else 11) * (1 - fase)
+                asse = (pb['index_01_' + l].head - pb['pinky_01_' + l].head).normalized() * s
+                hd = b.head.copy(); b.matrix = Matrix.Translation(hd) @ Matrix.Rotation(math.radians(c), 4, asse) @ Matrix.Translation(-hd) @ b.matrix; bpy.context.view_layer.update()
+        for b in pb:
+            b.rotation_mode = 'QUATERNION'; b.keyframe_insert('rotation_quaternion', frame=f)
+            if b.name == 'pelvis': b.keyframe_insert('location', frame=f)
+    rig.animation_data.action.name = 'impasta'
+    for m in vis: m.show_viewport = True
+    dico('gesto', n, 'fotogrammi')
+
+
+def banco(piano=0.86):
+    """solo per le foto: il piano e la pasta"""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.62, piano - 0.03)); o = bpy.context.object; o.scale = (1.5, 0.62, 0.06)
+    o.data.materials.append(materiale('legno', lin((120, 88, 58)), 0.7))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, -0.50, piano + 0.024), segments=48, ring_count=24); p = bpy.context.object; p.scale = (0.19, 0.12, 0.036)
+    d = p.modifiers.new('n', 'DISPLACE'); d.texture = bpy.data.textures.new('n', 'CLOUDS'); d.texture.noise_scale = 0.9; d.strength = 0.25
+    for f in p.data.polygons: f.use_smooth = True
+    p.data.materials.append(materiale('pasta', lin((232, 214, 176)), 0.6)); return [o, p]
+
+
+def esporta(rig, file):
+    for im in bpy.data.images:
+        if not im.size[0]: continue
+        k = im.name.lower(); lato = 1024 if any(x in k for x in ('corpo', 'veste', 'caucasian', 'diffuse')) and 'brow' not in k and 'short' not in k else 512 if 'short' in k or 'hair' in k else 256
+        if max(im.size) > lato: im.scale(lato, lato)
+    attivo(*rig.children, rig)
+    bpy.ops.export_scene.gltf(filepath=file, export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_yup=True,
+                              export_image_format='WEBP', export_image_quality=82, export_animation_mode='ACTIONS', export_optimize_animation_size=True)
+    tri = sum(len(p.vertices) - 2 for o in rig.children if o.type == 'MESH' for p in o.data.polygons)
+    dico('GLB', round(os.path.getsize(file) / 1024), 'kB', tri, 'triangoli', len(rig.data.bones), 'ossa')
+
+
+if __name__ == '__main__':
+    arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+    sp = CHI[arg[0]]
+    for a in arg:                                                # prove: --capelli=short04 --eta=0.7
+        if a.startswith('--') and '=' in a:
+            k, v = a[2:].split('=')
+            if k == 'eta': sp['macro']['age'] = float(v)
+            else: sp[k] = v
+    usc = arg[arg.index('--uscita') + 1] if '--uscita' in arg else '.'
+    blend = os.path.abspath(os.path.join(usc, arg[0] + '.blend'))
+    if '--finitura' not in arg:                                  # 1. corpo e veste simulata (circa un minuto)
+        base, rig, acc = corpo(sp)
+        if '--volto' in arg:
+            foto(os.path.join(usc, 'v-' + arg[arg.index('--volto') + 1] + '.png'), (0.25, -1.0, 1.60), (0, -0.03, 1.54), 420, 480, 16, 85); sys.exit()
+        veste, mis = tunica(sp, base, rig); cintura(rig, base, mis)
+        bpy.ops.wm.save_as_mainfile(filepath=blend)
+    else:                                                        # 2. alleggerimento, gesto, esportazione, foto
+        bpy.ops.wm.open_mainfile(filepath=blend)
+        O = bpy.data.objects; rig = next(o for o in O if o.type == 'ARMATURE'); base, veste = O['corpo'], O['veste']
+        togli_coperto(base, [veste])
+        rig.animation_data_clear()
+        for az in list(bpy.data.actions): bpy.data.actions.remove(az)   # le chiavi della simulazione
+        for b in rig.pose.bones: b.matrix_basis = Matrix()
+        bpy.context.view_layer.update()
+        alleggerisci(sp, veste)
+        collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
+        sandali(rig, base); impasta(rig, base); esporta(rig, os.path.join(usc, arg[0] + '.glb'))
+        banco(); sc = bpy.context.scene
+        sc.frame_set(21); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
+        foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)
+        sc.frame_set(3); foto(os.path.join(usc, 'volto.png'), (0.42, -1.25, 1.58), (0, -0.16, 1.45), 560, 640, 24, 75)
