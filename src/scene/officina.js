@@ -13,7 +13,7 @@
 
    Che cosa è [ipotesi]: tutte le misure; la fucina, il mantice, l'incudine,
    il secchio e gli attrezzi, che le fonti lette non descrivono; la groma
-   montata e appoggiata nella stanza dietro. Le scintille sono [regia].
+   montata, in piedi nella stanza dietro. Le scintille sono [regia].
 
    Metri, nella griglia del lotto: x verso est, z verso sud, dalla strada.
    ===================================================================== */
