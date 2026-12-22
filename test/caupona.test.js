@@ -31,7 +31,7 @@ describe('la caupona', () => {
     for(const P of L) for(const [x, y] of P){ expect(Math.abs(x)).toBeLessThanOrEqual(2.35); expect(Math.abs(y)).toBeLessThanOrEqual(0.46); }
   });
   it('il vino scende solo mentre la brocca è inclinata', () => {
-    expect(versa(0.1)).toBeNull(); expect(versa(0.7)).toBeNull();
-    const v = versa(0.5); expect(v.alto).toBeGreaterThan(v.basso); expect(v.basso).toBeCloseTo(0.997, 2);
+    expect(versa(0.1)).toBeNull(); expect(versa(0.5)).toBeNull();
+    const v = versa(0.33); expect(v.alto).toBeGreaterThan(v.basso); expect(v.basso).toBeCloseTo(0.997, 2);
   });
 });

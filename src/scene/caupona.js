@@ -210,8 +210,10 @@ export function creaCaupona(x0, z0, scala, clip){
   };
 }
 
-/** Il filo di vino, in metri: da dove a dove, o null se la brocca è dritta. */
-export function versa(fase){
+/** Il filo di vino, in metri: da dove a dove, o null se la brocca è dritta.
+    L'oste versa nei primi due terzi del gesto, poi guarda la strada. */
+export function versa(tutto){
+  const fase = tutto * 1.5;
   if(fase < 0.375 || fase > 0.615) return null;
   const pieno = 0.997, bocca = 1.088, scende = Math.min(1, (fase - 0.375) / 0.012), finisce = Math.max(0, (fase - 0.60) / 0.015);
   const alto = bocca - (bocca - pieno) * finisce, basso = bocca - (bocca - pieno) * scende;

@@ -29,9 +29,9 @@ export const FABBRO = { x: 4.7, z: 4.4 };
 export const INCUDINE = { x: 4.74, z: 3.90, y: 0.788 };
 const FUCINA = { x0: 6.1, x1: W - M, z0: 4.3, z1: 6.1, h: 0.80 };
 const SCALA = { x0: M, x1: 1.35, z0: 1.9, z1: 6.4 };
-/** Gli istanti dei tre colpi, in frazione del gesto (come in martella()). */
-export const COLPI = [0.14, 0.36, 0.58];
-const GESTO = 3.6, DURA = 0.45;                                // secondi: tutto il gesto; il volo delle scintille
+/** Gli istanti dei colpi, in frazione del gesto (gli stessi di martella()): tre, il ferro si gira, altri due. */
+const GESTO = 8, DURA = 0.45;                                // secondi: tutto il gesto; il volo delle scintille
+export const COLPI = [0.5, 1.3, 2.1, 4.3, 5.1].map(s => s / GESTO);
 
 export const MURI = [
   [0, 0, APERTURA[0], M], [APERTURA[1], 0, W, M],

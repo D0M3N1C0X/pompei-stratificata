@@ -142,13 +142,19 @@ export function creaPanificio(x0, z0, scala, clip){
     gruppo, ombre: [fermi, legno, pasta],
     /** la vigilia c'è chi lavora; dopo restano pietra e muratura */
     epoca(i){ legno.visible = brace.visible = pasta.visible = i === 0; },
-    /** fase del gesto (0–1): le mani premono a metà del ciclo */
+    /** fase del gesto (0–1) */
     update(t, fase){
       if(!brace.visible) return;
       const k = 0.85 + 0.10 * Math.sin(t * 5.3) + 0.05 * Math.sin(t * 12.1);
       brace.material.color.setRGB(1.0 * k, 0.32 * k, 0.07 * k);
-      const premi = 0.5 - 0.5 * Math.cos(fase * Math.PI * 2);
+      const premi = premuta(fase);
       pasta.scale.set(1 + 0.05 * premi, 1 - 0.18 * premi, 1 + 0.12 * premi);
     }
   };
+}
+
+/** Quanto premono le mani, da 0 a 1: quattro spinte da 1,75 s, poi una pausa fino a 9,6 (come in impasta()). */
+export function premuta(fase){
+  const s = fase * 9.6;
+  return s < 7 ? 0.5 - 0.5 * Math.cos(s / 1.75 * Math.PI * 2) : 0;
 }
