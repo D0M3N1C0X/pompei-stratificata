@@ -79,8 +79,9 @@ export function volgi({ osso, parte, avanti }, punto, quanto){
  * @param {number} o.verso rotazione attorno alla verticale
  * @param {number} o.scala unità della scena per metro
  * @param {import('three').Plane[]} [o.clip] i piani di taglio della sezione
+ * @param {(t:number, fase:number) => number} [o.bocca] per chi parla: quanto la apre (la seconda forma del modello)
  */
-export function creaProtagonista({ url, posto, verso, scala, clip = [] }){
+export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca }){
   const gruppo = new Group();
   gruppo.position.set(...posto); gruppo.rotation.y = verso; gruppo.scale.setScalar(scala);
   gruppo.visible = false;
@@ -100,7 +101,7 @@ export function creaProtagonista({ url, posto, verso, scala, clip = [] }){
         m.clippingPlanes = clip; m.clipShadows = true;
         o.castShadow = o.receiveShadow = true;
         o.frustumCulled = false;           // è già spento quando si è lontani
-        if(o.morphTargetInfluences?.length) palpebre.push(o.morphTargetInfluences);   // l'unica forma è «battito»
+        if(o.morphTargetInfluences?.length) palpebre.push(o.morphTargetInfluences);   // «battito», e per chi parla «bocca»
       });
       mixer = new AnimationMixer(gltf.scene);
       const c = gltf.animations[0];
@@ -132,7 +133,10 @@ export function creaProtagonista({ url, posto, verso, scala, clip = [] }){
       for(const o of ossa) o.osso.quaternion.copy(o.gesto);
       mixer.update(dt); tempo += dt;
       for(const o of ossa) o.gesto.copy(o.osso.quaternion);
-      for(const f of palpebre) f[0] = battito(tempo, seme);
+      for(const f of palpebre){
+        f[0] = battito(tempo, seme);
+        if(bocca && f.length > 1) f[1] = bocca(tempo, (mixer.time % durata) / durata);
+      }
       const giro = Math.atan2(x - p.x, z - p.z) - verso, davanti = Math.abs(Math.atan2(Math.sin(giro), Math.cos(giro))) < SGUARDO.giro / 2 * 1.4;
       const ceLui = d < SGUARDO.vicino && davanti;
       vicinoDa = ceLui ? vicinoDa + dt : 0;

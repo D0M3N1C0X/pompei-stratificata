@@ -391,6 +391,12 @@ export default {
       "body": "<p>Una bottega aperta sulla strada, scavata nel 1911-1912: la conosciamo come <b>officina di Vero</b>.</p>\n    <ul><li><b>La groma.</b> Qui si trovò lo strumento con cui gli agrimensori tracciavano linee e angoli retti: un’asta con una croce e quattro fili a piombo. Oggi è all’Antiquarium di Boscoreale.</li><li><b>Fabbro o agrimensore?</b> La bottega è detta di un fabbro; la scheda del museo chiama Vero agrimensore.</li><li><b>La sala</b> aveva uno zoccolo alto a riquadri, con fasce nere e linee rosse che seguivano la scala, e un pavimento di cocciopesto con tessere di marmo colorato.</li><li><b>Una lucerna di bronzo</b> con un satiro viene da questa bottega.</li></ul>\n    <p class=\"warn\">Il fabbro è un’ipotesi: volto, veste e gesto non vengono da una fonte. Lo sono anche la fucina, l’incudine, gli attrezzi e le misure. Il suono del martello è sintetico.</p>",
       "src": "pompeiiinpictures.com, I.6.3 · <em>Notizie degli Scavi</em> 1912, p. 141, e 1914, p. 154 · Antiquarium di Boscoreale (la groma)"
     },
+    "oratore": {
+      "label": "Il magistrato che parla nel foro",
+      "sub": "Lato ovest della piazza",
+      "body": "<p>Un magistrato in toga parla da un podio, e chi passa si ferma ad ascoltare. Il foro era il centro della vita pubblica di Pompei: sul lato ovest c’era una <b>tribuna per gli oratori</b>.</p>\n    <ul><li><b>Chi governava.</b> Nelle colonie i magistrati più alti erano due, i <b>duoviri</b>, eletti in coppia perché l’uno controllasse l’altro. I manifesti dipinti sui muri di Pompei chiedono il voto per loro e per gli edili.</li><li><b>La toga</b> era un telo di lana quasi semicircolare, lungo da 3,7 a 6 metri, avvolto sopra la tunica. Ci voleva pratica per tenerne in ordine le pieghe.</li><li><b>Il bordo di porpora</b> distingueva la <em class=\"lat\">toga praetexta</em>, l’abito dei magistrati in carica.</li><li><b>I <em class=\"lat\">calcei</em></b>, scarpe chiuse di cuoio, andavano con la toga.</li></ul>\n    <p class=\"warn\">Il magistrato non è una persona nota, e che cosa stia dicendo non lo sappiamo: per questo si sente solo un brusio, sintetico. Forma, misure e punto esatto del podio sono ipotesi.</p>",
+      "src": "it.wikipedia.org, «Foro di Pompei» e «Duoviri» · en.wikipedia.org, «Toga» e «Calceus»"
+    },
     "scritte-palestra": {
       "label": "Le scritte della Palestra Grande",
       "sub": "II.7, sulle colonne del portico",

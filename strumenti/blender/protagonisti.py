@@ -1,7 +1,8 @@
 # =====================================================================
 # I PROTAGONISTI: poche figure molto curate, per i punti dove ci si ferma.
 #
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro [--uscita cartella]
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato [--uscita cartella]
+#   python protagonisti.py magistrato --toga [--uscita cartella]
 #   python protagonisti.py fornaio|oste|cliente|fullone|fabbro [--uscita cartella] --finitura
 #
 # Gira con il modulo bpy (pip install bpy) o dentro Blender. Serve MPFB
@@ -39,7 +40,7 @@ CHI = {
                'nose/nose-hump-incr': 0.7, 'chin/chin-prominent-incr': 0.4, 'head/head-rectangular': 0.4,
                'cheek/l-cheek-bones-incr': 0.4, 'cheek/r-cheek-bones-incr': 0.4},
         pelle='old_caucasian_male', tinta=(0.80, 0.70, 0.61), capelli='short02', col_capelli=(0.23, 0.21, 0.19), stempia=0.05,
-        sopracciglia='eyebrow009', lana=(232, 226, 210), orlo=0.42, toga=True, gesto='parla'),
+        sopracciglia='eyebrow009', lana=(232, 226, 210), orlo=0.27, toga=True, gesto='parla'),
     'fornaio': dict(
         macro={'gender': 1.0, 'age': 0.80, 'muscle': 0.62, 'weight': 0.62, 'proportions': 0.45, 'height': 0.38,
                'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.86, 'african': 0.08, 'asian': 0.06}},
@@ -138,6 +139,11 @@ def corpo(sp):
     chiusi = base.shape_key_add(name='battito', from_mix=True)
     for k in [k for k in base.data.shape_keys.key_blocks if k != chiusi and k != base.data.shape_keys.reference_key]: base.shape_key_remove(k)
     chiusi.value = 0
+    if sp['gesto'] == 'parla':                                   # chi parla muove anche la bocca: seconda forma, dopo «battito»
+        TargetService.load_target(base, os.path.join(espr, 'mouth-open.target.gz'), weight=0.55)
+        bocca = base.shape_key_add(name='bocca', from_mix=True); K = base.data.shape_keys
+        for k in [k for k in K.key_blocks if k not in (chiusi, bocca, K.reference_key)]: base.shape_key_remove(k)
+        bocca = K.key_blocks['bocca']; bocca.value = 0; chiusi = K.key_blocks['battito']
     from mathutils.kdtree import KDTree
     rif = base.data.shape_keys.reference_key.data; kd = KDTree(len(rif))
     for i, v in enumerate(rif): kd.insert(v.co, i)
@@ -367,6 +373,40 @@ def ciocche(sp, base, rig):
     bpy.data.objects.remove(cal); dico('ciocche', N, 'su', len(buone), 'facce')
 
 
+def calcei(rig, base):
+    """Scarpe chiuse di cuoio, quelle che andavano con la toga: la pelle del
+    piede, spianata e gonfiata di pochi millimetri [ipotesi]."""
+    ig = {g.index for g in base.vertex_groups if g.name.startswith(('foot', 'ball', 'calf'))}
+    # la tomaia è l'involucro convesso del piede (le dita non si leggono), il gambaletto la pelle gonfiata
+    from mathutils.kdtree import KDTree
+    B = base.data.vertices; suoi = [v for v in B if any(g.group in ig for g in v.groups) and v.co.z < 0.17]
+    V, F = [], []
+    for lato in (1, -1):
+        bm = bmesh.new()
+        for v in suoi:
+            if v.co.x * lato > 0 and v.co.z < 0.082: bm.verts.new(v.co)
+        r = bmesh.ops.convex_hull(bm, input=bm.verts); bmesh.ops.delete(bm, geom=[g for g in set(r['geom_interior'] + r['geom_unused']) if isinstance(g, bmesh.types.BMVert)], context='VERTS')
+        bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 0.02], cuts=2, use_grid_fill=True); bmesh.ops.triangulate(bm, faces=bm.faces)
+        for _ in range(3): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm.normal_update(); bm.verts.index_update(); n = len(V)
+        V += [tuple(v.co + v.normal * 0.006) for v in bm.verts]; F += [tuple(v.index + n for v in f.verts) for f in bm.faces]; bm.free()
+    ix = {v.index: len(V) + k for k, v in enumerate(suoi)}; V += [tuple(v.co + v.normal * 0.007) for v in suoi]
+    F += [tuple(ix[i] for i in q.vertices) for q in base.data.polygons if all(i in ix for i in q.vertices) and min(B[i].co.z for i in q.vertices) > 0.055]
+    V = [(x, y, max(z, 0.001)) for x, y, z in V]
+    me = bpy.data.meshes.new('calcei'); me.from_pydata(V, [], F); ob = bpy.data.objects.new('calcei', me); bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(me); bm.free()
+    kd = KDTree(len(suoi))
+    for k, v in enumerate(suoi): kd.insert(v.co, k)
+    kd.balance(); nomi = {g.index: g.name for g in base.vertex_groups}
+    for v in me.vertices:
+        for g in suoi[kd.find(v.co)[1]].groups:
+            if g.weight > 0: (ob.vertex_groups.get(nomi[g.group]) or ob.vertex_groups.new(name=nomi[g.group])).add([v.index], g.weight, 'REPLACE')
+    for q in me.polygons: q.use_smooth = True
+    me.materials.append(materiale('calcei', lin((74, 40, 30)), 0.6)); ob.parent = rig; ob.modifiers.new('scheletro', 'ARMATURE').object = rig
+    bm = bmesh.new(); bm.from_mesh(base.data); d = bm.verts.layers.deform.active        # il piede sotto non si vede
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < 0.145 and any(i in ig for i in v[d].keys())], context='VERTS'); bm.to_mesh(base.data); bm.free()
+
+
 def sandali(rig, base):
     """Suola di cuoio e tre strisce per piede: la forma semplice della solea,
     il sandalo di casa e di bottega [ipotesi]."""
@@ -586,8 +626,8 @@ def toga(sp, base, rig, veste):
             R[i, 0] = math.hypot(q.x, q.y - asse_y); A_[i, 0] = ang0; Z[i, 0] = q.z
             for j in range(1, m + 1):
                 t = j / m; Z[i, j] = q.z + (zb - q.z) * t
-                A_[i, j] = ang0 + dif * smooth(0, 0.25, t) + (math.radians(34) * max(0, (g - 262) / 56) * smooth(0.30, 0.75, t) if quale == 'corpo' else 0)
-                R[i, j] = max(R[i, j - 1] + 0.0006, raggio(alb, A_[i, j], Z[i, j], 0.70) + 0.014 + fuori if Z[i, j] < q.z - 0.004 else 0)
+                A_[i, j] = ang0 + dif * smooth(0, 0.25, t) + ((math.radians(66) * max(0, (g - 262) / 56) - math.radians(24) * max(0, (10 - g) / 42)) * smooth(0.30, 0.75, t) if quale == 'corpo' else 0)
+                R[i, j] = max(R[i, j - 1] + 0.0006, raggio(alb, A_[i, j], Z[i, j], 0.70) + 0.014 + fuori + (0.022 * smooth(0.2, 0.5, t) if quale == 'corpo' and g < 14 else 0) if Z[i, j] < q.z - 0.004 else 0)
         # il telo non salta da una colonna all'altra: si prende il più sporgente dei vicini e si sfuma
         w = max(2, nu // 45); largo_ = np.max([np.pad(R, ((w, w), (0, 0)), 'edge')[k_:k_ + nu + 1] for k_ in range(2 * w + 1)], 0)
         for _ in range(3): largo_ = np.mean([np.pad(largo_, ((w, w), (0, 0)), 'edge')[k_:k_ + nu + 1] for k_ in range(2 * w + 1)], 0)
@@ -654,9 +694,8 @@ def toga(sp, base, rig, veste):
     orlo = me.attributes.new('orlo', 'FLOAT', 'POINT')
     for i, (q, d) in enumerate(pezzo): orlo.data[i].value = d if q in ('sinus', 'capo') else 1.0
     me.materials.append(materiale('toga', lin(sp['lana']), 0.92))
-    me.materials.append(materiale('porpora', lin((112, 34, 52)), 0.9))
-    for p in me.polygons:
-        p.use_smooth = True; p.material_index = int(max(orlo.data[i].value for i in p.vertices) < 0.075)
+    for p in me.polygons: p.use_smooth = True
+    pesa(ob, base, rig, ('pelvis', 'spine', 'clavicle_l', 'upperarm_l'))
     return ob
 
 
@@ -684,19 +723,19 @@ def attivo(*ob):
     bpy.context.view_layer.objects.active = ob[-1]
 
 
-def togli_coperto(base, vesti):
+def togli_coperto(base, vesti, giri=2):
     """Via la pelle che sta sotto la veste: non si vede e pesa."""
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get(); ev = base.evaluated_get(dg)
     alb = [BVHTree.FromObject(o, dg) for o in vesti]
     cop = [any(b.ray_cast(v.co + v.normal * 0.001, v.normal, 0.20)[0] for b in alb) for v in ev.data.vertices]
     bm = bmesh.new(); bm.from_mesh(base.data); bm.verts.ensure_lookup_table()
-    for _ in range(2): cop = [cop[v.index] and all(cop[e.other_vert(v).index] for e in v.link_edges) for v in bm.verts]
+    for _ in range(giri): cop = [cop[v.index] and all(cop[e.other_vert(v).index] for e in v.link_edges) for v in bm.verts]
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if cop[v.index]], context='VERTS')
     bm.to_mesh(base.data); bm.free(); dico('pelle rimasta', len(base.data.vertices), 'vertici')
 
 
-def cuoci(ob, tipo, lato, da=None, campioni=8):
+def cuoci(ob, tipo, lato, da=None, campioni=8, raggio=(0.012, 0.03)):
     """Cuoce normali o ombre di contatto in una immagine, dal modello fitto."""
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = campioni
     im = bpy.data.images.new(ob.name + '-' + tipo.lower(), lato, lato)
@@ -709,11 +748,18 @@ def cuoci(ob, tipo, lato, da=None, campioni=8):
     for o in via: o.hide_render = True
     if da: attivo(da, ob)
     else: attivo(ob)
-    bpy.ops.object.bake(type=tipo, use_selected_to_active=bool(da), cage_extrusion=0.012, max_ray_distance=0.03, margin=8)
+    bpy.ops.object.bake(type=tipo, use_selected_to_active=bool(da), cage_extrusion=raggio[0], max_ray_distance=raggio[1], margin=8)
     for o in via: o.hide_render = False
     # i punti che il raggio ha mancato restano neri: normale piatta, niente ombra
     a = np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4); buco = a[:, :3].sum(1) < 0.02
     if tipo == 'NORMAL': buco |= a[:, 2] < 0.35; a[buco, :3] = (0.5, 0.5, 1)
+    if tipo == 'AO':                                             # dove il raggio non trova niente: la media di quello che c'è intorno
+        L = im.size[0]; v = np.where(buco, 0, a[:, 0]).reshape(L, L); w = (~buco).reshape(L, L).astype(np.float32)
+        for _ in range(3):
+            for asse in (0, 1):
+                v = sum(np.roll(v, k, asse) for k in range(-4, 5)); w = sum(np.roll(w, k, asse) for k in range(-4, 5))
+            v /= 81; w /= 81
+        liscio = np.where(w > 0.02, v / np.maximum(w, 1e-6), 0.72).reshape(-1); a[:, :3] = (liscio if raggio[0] < 0.01 else np.where(buco, liscio, a[:, 0]))[:, None]
     dico('cottura', tipo, 'punti mancati', round(100 * buco.mean(), 1), '%')
     im.pixels.foreach_set(a.ravel()); im.update()
     n.remove(t); im.pack(); return im
@@ -738,17 +784,24 @@ def alleggerisci(sp, veste, triangoli=7000, lato=1024):
     attivo(veste); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
     m = veste.data.materials[0]
-    nor = cuoci(veste, 'NORMAL', lato, alta); ao = cuoci(veste, 'AO', lato, alta, 24)
+    strati = 'orlo' in veste.data.attributes; vicino = (0.005, 0.012) if strati else (0.012, 0.03)      # fra due strati il raggio lungo prende quello sbagliato
+    nor = cuoci(veste, 'NORMAL', lato, alta, 8, vicino); ao = cuoci(veste, 'AO', lato, alta, 24, vicino); bordo = None
+    if strati:                                                   # la striscia di porpora
+        q = bpy.data.materials.new('maschera'); q.use_nodes = True; nq, lq = q.node_tree.nodes, q.node_tree.links
+        t = nq.new('ShaderNodeAttribute'); t.attribute_name = 'orlo'; c = nq.new('ShaderNodeMath'); c.operation = 'LESS_THAN'; c.inputs[1].default_value = 0.07
+        e = nq.new('ShaderNodeEmission'); lq.new(t.outputs['Fac'], c.inputs[0]); lq.new(c.outputs[0], e.inputs['Strength']); lq.new(e.outputs[0], nq['Material Output'].inputs['Surface'])
+        veste.data.materials[0] = q; im = cuoci(veste, 'EMIT', lato, None, 4); veste.data.materials[0] = m; bordo = np.clip(np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1], 0, 1); bpy.data.images.remove(im)
     bpy.data.objects.remove(alta, do_unlink=True)
-    a = np.array(ao.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1]; rng = np.random.default_rng(79)
+    a = np.array(ao.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1]; a = 0.6 + 0.4 * a if strati else a; rng = np.random.default_rng(79)
     lana = np.array([c / 255 for c in sp['lana']], dtype=np.float32)
     # farina e uso: macchie larghe appena accennate [ipotesi]
     g = rng.random((17, 17)); i = np.linspace(0, 15.999, lato); i0 = i.astype(int); f = i - i0; f = f * f * (3 - 2 * f)
     r = g[i0] * (1 - f[:, None]) + g[i0 + 1] * f[:, None]; r = r[:, i0] * (1 - f) + r[:, i0 + 1] * f
     trama = 1 + 0.05 * (r.reshape(-1, 1) - 0.5) + 0.035 * (rng.random((lato * lato, 1)) - 0.5)
     ombra = (0.55 + 0.45 * a) ** (1 / 1.5); fredda = np.array([1, 1, 1]) * ombra + (1 - ombra) * np.array([0.10, 0.05, 0])
+    if bordo is not None: lana = lana * (1 - bordo) + np.array([112, 34, 52], dtype=np.float32) / 255 * bordo
     px = np.ones((lato * lato, 4), dtype=np.float32); px[:, :3] = np.clip(lana * fredda * trama, 0, 1)
-    col = bpy.data.images.new('veste-colore', lato, lato); col.pixels.foreach_set(px.ravel()); col.update(); col.pack()
+    col = bpy.data.images.new(veste.name + '-colore', lato, lato); col.pixels.foreach_set(px.ravel()); col.update(); col.pack()
     n, l = m.node_tree.nodes, m.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = col
     l.new(t.outputs['Color'], n['Principled BSDF'].inputs['Base Color']); collega_normali(m, nor)
     dico('veste leggera', len(veste.data.polygons), 'triangoli')
@@ -976,6 +1029,23 @@ def martella(rig, base):
     anima(rig, 'martella', durata, in_posa, passo=1)
 
 
+def parla(rig, base):
+    """Il discorso: il braccio destro si alza a palmo aperto, accompagna le
+    parole, torna al petto; una pausa per guardare chi ascolta. Il sinistro
+    regge la toga. Scritto a mano [regia]."""
+    alto, largo, petto, giu = Vector((-0.40, -0.34, 1.62)), Vector((-0.56, -0.26, 1.34)), Vector((-0.10, -0.33, 1.22)), Vector((-0.34, -0.20, 0.98))
+    def in_posa(k):
+        s_ = k * 12.0
+        p = tappe(s_, (0, giu), (0.4, giu), (1.4, alto), (3.0, alto), (3.9, largo), (5.0, largo), (5.8, petto), (7.0, petto), (7.8, alto), (8.8, alto), (10.0, giu), (12, giu))
+        batte = math.sin(2 * math.pi * s_ / 1.5) * (1 if 1.4 < s_ < 8.8 else 0) * smooth(1.4, 1.9, s_) * (1 - smooth(8.3, 8.8, s_))
+        gira_ = tappe(s_, (0, 0.0), (1.4, -14.0), (3.2, -10.0), (4.4, 20.0), (6.0, 14.0), (7.6, -4.0), (9.4, 0.0), (10.2, -20.0), (11.2, 12.0), (12, 0.0))
+        busto(rig, k, 1.5 + 0.8 * batte, (6 - 2 * batte, gira_), gira_ * 0.25); posa_oratore(rig)
+        p = p + Vector((0, -0.015, 0.03)) * batte; braccio(rig, 'r', -1, p, (-0.5, 0.55, -0.65))
+        q = tappe(s_, (0, (0.0, -0.45, -1.0)), (0.4, (0.0, -0.45, -1.0)), (1.4, (-0.15, -0.65, 0.9)), (3.0, (-0.15, -0.65, 0.9)), (3.9, (-0.75, -0.7, 0.15)), (5.0, (-0.75, -0.7, 0.15)), (5.8, (0.75, -0.55, 0.35)), (7.0, (0.75, -0.55, 0.35)), (7.8, (-0.15, -0.65, 0.9)), (8.8, (-0.15, -0.65, 0.9)), (10.0, (0.0, -0.45, -1.0)), (12, (0.0, -0.45, -1.0)))
+        orienta_mano(rig, 'r', tuple(q), -1, (0.8, 0.1, 0.5)); chiudi(rig, 'r', -1, 12 + 3 * batte, 6)
+    anima(rig, 'parla', 12.0, in_posa)
+
+
 def impasta(rig, base, piano=0.86, fps=24, durata=9.6, spinta=1.75, spinte=4):
     """Il gesto: il peso va avanti sulle mani, si piega la pasta, si torna;
     dopo quattro spinte si raddrizza e guarda verso la porta.
@@ -1029,7 +1099,7 @@ def banco(piano=0.86, con_pasta=True):
 def esporta(rig, file, passo=1):
     for im in bpy.data.images:
         if not im.size[0]: continue
-        k = im.name.lower(); lato = 1024 if any(x in k for x in ('corpo', 'veste', 'caucasian', 'diffuse')) and 'brow' not in k and 'short' not in k else 512 if 'short' in k or 'hair' in k else 256
+        k = im.name.lower(); lato = 1024 if any(x in k for x in ('corpo', 'veste', 'toga', 'caucasian', 'diffuse')) and 'brow' not in k and 'short' not in k else 512 if 'short' in k or 'hair' in k else 256
         if max(im.size) > lato: im.scale(lato, lato)
     attivo(*rig.children, rig)
     bpy.ops.export_scene.gltf(filepath=file, export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_yup=True, export_morph_normal=False, export_morph_animation=False,
@@ -1048,7 +1118,7 @@ if __name__ == '__main__':
             else: sp[k] = v
     usc = arg[arg.index('--uscita') + 1] if '--uscita' in arg else '.'
     blend = os.path.abspath(os.path.join(usc, arg[0] + '.blend'))
-    if '--toga' in arg:
+    if '--toga' in arg:                                          # 1b. la toga, sopra la tunica già caduta
         bpy.ops.wm.open_mainfile(filepath=blend); O = bpy.data.objects; rig = next(o for o in O if o.type == 'ARMATURE')
         rig.animation_data_clear(); 
         if 'cintura' in O: O.remove(O['cintura'])
@@ -1063,7 +1133,7 @@ if __name__ == '__main__':
         veste, mis = tunica(sp, base, rig); cintura(rig, base, mis)
         bpy.ops.wm.save_as_mainfile(filepath=blend)
     else:                                                        # 2. alleggerimento, gesto, esportazione, foto
-        bpy.ops.wm.open_mainfile(filepath=blend)
+        bpy.ops.wm.open_mainfile(filepath=blend.replace('.blend', '-toga.blend') if sp.get('toga') else blend)
         O = bpy.data.objects; rig = next(o for o in O if o.type == 'ARMATURE'); base, veste = O['corpo'], O['veste']
         rig.animation_data_clear()
         for az in list(bpy.data.actions): bpy.data.actions.remove(az)   # le chiavi della simulazione
@@ -1073,14 +1143,25 @@ if __name__ == '__main__':
         if '--testa' in arg:
             for i, (x, y) in enumerate(((0.45, -1.2), (1.2, 0.3))): foto(os.path.join(usc, f'testa{i}.png'), (x, y, 1.72), (0, -0.02, 1.55), 480, 560, 16, 95)
             sys.exit()
-        togli_coperto(base, [veste])
-        alleggerisci(sp, veste)
+        manto = O.get('toga')
+        if manto:                                                # la manica sinistra della tunica sta tutta sotto: bucherebbe la toga
+            ix = {g.index for g in veste.vertex_groups if g.name in ('upperarm_l', 'lowerarm_l')}; bm = bmesh.new(); bm.from_mesh(veste.data); d = bm.verts.layers.deform.active
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if sum(w for i, w in v[d].items() if i in ix) > 0.62], context='VERTS')
+            for _ in range(12):                                  # il taglio segue i triangoli: si liscia l'orlo
+                n_ = [(v, [e.other_vert(v).co for e in v.link_edges if e.is_boundary]) for v in bm.verts if v.is_boundary and v.co.x > 0.12 and v.co.z > 0.9]
+                for v, q in [(v, sum(q, Vector()) / len(q)) for v, q in n_ if len(q) == 2]: v.co = v.co.lerp(q, 0.5)
+            bm.to_mesh(veste.data); bm.free()
+        togli_coperto(base, [veste], 4 if manto else 2)          # la pelle si toglie solo dove resta la tunica
+        if manto: togli_coperto(veste, [manto], 14)
+        alleggerisci(sp, veste, 3500 if manto else 7000, 512 if manto else 1024)
+        if manto: alleggerisci(sp, manto, 13000)
         collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
-        if not sp.get('scalzo'): sandali(rig, base)
-        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'martella': martella}[g](rig, base)
+        if manto: calcei(rig, base)
+        elif not sp.get('scalzo'): sandali(rig, base)
+        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'martella': martella, 'parla': parla}[g](rig, base)
         esporta(rig, os.path.join(usc, arg[0] + '.glb'), 1 if g == 'martella' else 2)
         sc = bpy.context.scene; n = sc.frame_end
-        if g not in ('pesta', 'martella'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
-        sc.frame_set({'impasta': 21, 'versa': int(n * 0.33)}.get(g, int(n * 0.5))); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
+        if g not in ('pesta', 'martella', 'parla'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
+        sc.frame_set({'impasta': 21, 'versa': int(n * 0.33), 'parla': 50}.get(g, int(n * 0.5))); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
         foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)
         sc.frame_set(3); foto(os.path.join(usc, 'volto.png'), (0.42, -1.25, 1.58), (0, -0.16, 1.45), 560, 640, 24, 75)

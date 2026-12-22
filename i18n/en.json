@@ -388,6 +388,12 @@
       "body": "<p>A shop open to the street, excavated in 1911-1912: we know it as the <b>workshop of Verus</b>.</p>\n    <ul><li><b>The groma.</b> Here was found the instrument surveyors used to lay out straight lines and right angles: a staff with a cross and four plumb lines. Today it is in the Antiquarium of Boscoreale.</li><li><b>Smith or surveyor?</b> The shop is said to be a smith’s; the museum label calls Verus a surveyor.</li><li><b>The room</b> had a high dado with panels, with black bands and red lines following the staircase, and a floor of crushed-tile mortar set with coloured marble pieces.</li><li><b>A bronze lamp</b> with a satyr comes from this shop.</li></ul>\n    <p class=\"warn\">The smith is a hypothesis: face, clothes and gesture do not come from a source. So are the forge, the anvil, the tools and the measurements. The sound of the hammer is synthetic.</p>",
       "src": "pompeiiinpictures.com, I.6.3 · <em>Notizie degli Scavi</em> 1912, p. 141, e 1914, p. 154 · Antiquarium di Boscoreale (la groma)"
     },
+    "oratore": {
+      "label": "The magistrate speaking in the forum",
+      "sub": "West side of the square",
+      "body": "<p>A magistrate in a toga speaks from a platform, and passers-by stop to listen. The forum was the centre of public life in Pompeii: on its west side stood a <b>platform for speakers</b>.</p>\n    <ul><li><b>Who governed.</b> In the colonies the two highest magistrates were the <b>duoviri</b>, elected as a pair so that each could check the other. The notices painted on Pompeii’s walls ask for votes for them and for the aediles.</li><li><b>The toga</b> was a roughly semicircular woollen cloth, 3.7 to 6 metres long, wrapped over the tunic. Keeping its folds in order took practice.</li><li><b>The purple border</b> marked the <em class=\"lat\">toga praetexta</em>, the dress of magistrates in office.</li><li><b>The <em class=\"lat\">calcei</em></b>, closed leather shoes, went with the toga.</li></ul>\n    <p class=\"warn\">The magistrate is not a known person, and we do not know what he is saying: that is why only a murmur is heard, and it is synthetic. The shape, size and exact position of the platform are hypotheses.</p>",
+      "src": "it.wikipedia.org, “Foro di Pompei” and “Duoviri” · en.wikipedia.org, “Toga” and “Calceus”"
+    },
     "scritte-palestra": {
       "label": "The writing at the Large Palaestra",
       "sub": "II.7, on the columns of the portico",
