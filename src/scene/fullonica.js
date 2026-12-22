@@ -141,8 +141,15 @@ export function creaFullonica(x0, z0, scala, clip){
     epoca(i){ cose.visible = acque.visible = pestata.visible = i === 0; },
     update(t, fase, ceLui){
       if(!ceLui || !pestata.visible) return;
-      for(let i = 0; i < P.count; i++) P.setY(i, 0.012 * Math.sin(P.getX(i) * 9 + t * 7) * Math.cos(P.getZ(i) * 11 - fase * Math.PI * 4));
+      const onda = 0.003 + 0.009 * pesta(fase);
+      for(let i = 0; i < P.count; i++) P.setY(i, onda * Math.sin(P.getX(i) * 9 + t * 7) * Math.cos(P.getZ(i) * 11 - t * 7.4));
       P.needsUpdate = true; pestata.geometry.computeVertexNormals();
     }
   };
+}
+
+/** Quanto sta pestando, da 0 a 1: 6,8 secondi di lavoro, poi riprende fiato fino a 9,2 (come in pesta()). */
+export function pesta(fase){
+  const s = fase * 9.2;
+  return Math.max(0, Math.min(1, s / 0.5, (7.4 - s) / 0.8));
 }

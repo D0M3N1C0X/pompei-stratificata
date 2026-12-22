@@ -84,6 +84,24 @@
       }
     },
     {
+      "id": "protagonisti",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "Volti, capelli e sguardi dei protagonisti",
+        "en": "Faces, hair and glances of the main characters"
+      },
+      "testo": {
+        "it": "Il fornaio, l'oste, il cliente, il fullone e il fabbro non sono ritratti di persone note. <strong>Ipotesi</strong>: i lineamenti, le rughe, la barba di pochi giorni e il taglio dei capelli, corti e pettinati in avanti come in molti ritratti maschili del I secolo. <strong>Regia</strong>: la durata dei gesti e le pause, il battito delle ciglia e lo sguardo verso chi si avvicina da davanti a meno di sei metri; dopo pochi secondi la persona torna al lavoro.",
+        "en": "The baker, the innkeeper, the customer, the fuller and the smith are not portraits of known people. <strong>Hypothesis</strong>: the features, the wrinkles, the few days' beard and the haircut, short and combed forward as in many male portraits of the 1st century. <strong>Staging</strong>: the length of the gestures and their pauses, the blinking, and the glance at whoever approaches from the front within six metres; after a few seconds the person goes back to work."
+      },
+      "codice": {
+        "src/scene/protagonisti.js": {
+          "regia": 1
+        }
+      }
+    },
+    {
       "id": "case",
       "livello": "ipotesi",
       "aggiornata": "2026-12-22",
