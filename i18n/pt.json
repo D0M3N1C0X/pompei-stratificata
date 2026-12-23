@@ -394,6 +394,12 @@
       "body": "<p>Um magistrado de toga fala de um pódio, e quem passa para e escuta. O fórum era o centro da vida pública de Pompeia: no lado oeste havia uma <b>tribuna para os oradores</b>.</p>\n    <ul><li><b>Quem governava.</b> Nas colónias, os dois magistrados mais altos eram os <b>duúnviros</b>, eleitos aos pares para que um controlasse o outro. Os cartazes pintados nos muros de Pompeia pedem o voto para eles e para os edis.</li><li><b>A toga</b> era um pano de lã quase semicircular, com 3,7 a 6 metros de comprimento, enrolado sobre a túnica. Era precisa prática para manter as pregas em ordem.</li><li><b>A orla púrpura</b> distinguia a <em class=\"lat\">toga praetexta</em>, o traje dos magistrados em funções.</li><li><b>Os <em class=\"lat\">calcei</em></b>, sapatos fechados de couro, acompanhavam a toga.</li></ul>\n    <p class=\"warn\">O magistrado não é uma pessoa conhecida, e não sabemos o que está a dizer: por isso só se ouve um murmúrio, sintético. A forma, as medidas e o ponto exato do pódio são hipóteses.</p>",
       "src": "it.wikipedia.org, «Foro di Pompei» e «Duoviri» · en.wikipedia.org, «Toga» e «Calceus»"
     },
+    "gineceo": {
+      "label": "O penteado no gineceu",
+      "sub": "Casa dos Vétios · VI.15.1, a divisão U",
+      "body": "<p>Uma serva penteia uma mulher sentada, que se olha ao espelho. Estamos na parte mais reservada da <b>Casa dos Vétios</b>, em torno de um pequeno jardim com cinco colunas: por tradição chama-se <b>gineceu</b>, a zona das mulheres.</p>\n    <ul><li><b>A divisão.</b> Os arqueólogos indicam-na com a letra U: rodapé branco e amarelo, paredes brancas divididas por finas linhas vermelhas. No centro dos painéis voavam cupidos, que aqui não são reproduzidos.</li><li><b>A <em class=\"lat\">ornatrix</em></b> era a escrava que refazia o penteado todos os dias. Era um ofício, mas não uma escolha: quem o exercia pertencia à senhora ou ao senhor da casa.</li><li><b>Os caracóis altos sobre a testa</b> eram a moda da época flávia, a de 79. Juvenal gracejava sobre penteados altos como prédios de vários andares. Prendiam-nos alfinetes de madeira, osso ou marfim.</li><li><b>O espelho</b> era uma placa de metal polido: nesta casa, no andar de cima, foi encontrado um.</li></ul>\n    <p class=\"warn\">As duas mulheres não são pessoas conhecidas. Rostos, roupas, gestos e móveis são hipóteses, e não sabemos se a cena acontecia precisamente nesta divisão.</p>",
+      "src": "it.wikipedia.org, «Casa dei Vettii» · en.wikipedia.org, «Roman hairstyles»"
+    },
     "tabernae": {
       "label": "As lojas ao longo da rua",
       "sub": "As <em class=\"lat\">tabernae</em>",
@@ -499,7 +505,7 @@
     "vettii": {
       "label": "Casa dos Vétios",
       "sub": "VI.15.1 · as divisões segundo a planta de Mau",
-      "body": "<p>A casa de dois libertos, Aulo Vétio Restituto e Aulo Vétio Conviva, organizada em torno de um grande peristilo com um jardim de fontes.</p>\n    <p class=\"key\">As divisões vêm da planta de <b>August Mau</b> (1907), com escala gráfica: <b>33 × 39 m</b>, 1.211 m². O OpenStreetMap dá <b>1.216 m²</b>: as duas fontes concordam com 0,4 % de diferença. A entrada é a leste, como na planta, cuja seta põe o norte em cima.</p>\n    <p class=\"warn\">⚠️ Lugar na cena aproximado, mas com a relação verdadeira: a nordeste da Casa do Fauno, do outro lado do cruzamento. Paredes de 4 m por hipótese, sem andar de cima nem telhado.</p>",
+      "body": "<p>A casa de Aulo Vétio Restituto e Aulo Vétio Conviva, dos quais pelo menos um era liberto, organizada em torno de um grande peristilo com um jardim de fontes.</p>\n    <p class=\"key\">As divisões vêm da planta de <b>August Mau</b> (1907), com escala gráfica: <b>33 × 39 m</b>, 1.211 m². O OpenStreetMap dá <b>1.216 m²</b>: as duas fontes concordam com 0,4 % de diferença. A entrada é a leste, como na planta, cuja seta põe o norte em cima.</p>\n    <p class=\"warn\">⚠️ Lugar na cena aproximado, mas com a relação verdadeira: a nordeste da Casa do Fauno, do outro lado do cruzamento. Paredes de 4 m por hipótese, sem andar de cima nem telhado.</p>",
       "src": "A. Mau, pianta della Casa dei Vettii (1907), pubblico dominio, via Wikimedia Commons · OpenStreetMap, © contributors, ODbL · proprietari: it.wikipedia <b>[terziaria]</b>"
     },
     "menandro": {

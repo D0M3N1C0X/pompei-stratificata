@@ -1,9 +1,9 @@
 # =====================================================================
 # I PROTAGONISTI: poche figure molto curate, per i punti dove ci si ferma.
 #
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato [--uscita cartella]
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato|matrona|ancella [--uscita cartella]
 #   python protagonisti.py magistrato --toga [--uscita cartella]
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro [--uscita cartella] --finitura
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|matrona|ancella [--uscita cartella] --finitura
 #
 # Gira con il modulo bpy (pip install bpy) o dentro Blender. Serve MPFB
 # (https://github.com/makehumancommunity/mpfb2) e il pacchetto CC0
@@ -33,6 +33,19 @@ DATI = LocationService.get_user_data
 lin = lambda c: tuple((v / 255) ** 2.2 for v in c) + (1,)
 
 CHI = {
+    'matrona': dict(
+        macro={'gender': 0.0, 'age': 0.66, 'muscle': 0.42, 'weight': 0.58, 'proportions': 0.60, 'height': 0.46,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.92, 'african': 0.05, 'asian': 0.03}},
+        volto={'nose/nose-hump-incr': 0.45, 'chin/chin-prominent-incr': 0.15, 'head/head-oval': 0.4,
+               'cheek/l-cheek-bones-incr': 0.25, 'cheek/r-cheek-bones-incr': 0.25},
+        pelle='middleage_caucasian_female', tinta=(0.82, 0.72, 0.63), capelli='short02', col_capelli=(0.150, 0.082, 0.050), stempia=0.02,
+        sopracciglia='eyebrow002', lana=(150, 74, 62), sotto=(228, 219, 198), orlo=0.125, largo=0.84, collo=0.088, vita=0.235, siede=True, taglio='sciolta', gesto='specchio'),
+    'ancella': dict(
+        macro={'gender': 0.0, 'age': 0.53, 'muscle': 0.52, 'weight': 0.48, 'proportions': 0.52, 'height': 0.42,
+               'cupsize': 0.45, 'firmness': 0.5, 'race': {'caucasian': 0.84, 'african': 0.10, 'asian': 0.06}},
+        volto={'nose/nose-scale-horiz-incr': 0.25, 'chin/chin-width-incr': 0.2, 'head/head-round': 0.35},
+        pelle='young_caucasian_female', tinta=(0.77, 0.65, 0.54), capelli='short02', col_capelli=(0.125, 0.080, 0.052), stempia=0.02,
+        sopracciglia='eyebrow001', lana=(176, 164, 128), orlo=0.17, largo=0.76, collo=0.082, taglio='raccolta', gesto='pettina'),
     'magistrato': dict(
         macro={'gender': 1.0, 'age': 0.78, 'muscle': 0.48, 'weight': 0.60, 'proportions': 0.55, 'height': 0.50,
                'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.94, 'african': 0.04, 'asian': 0.02}},
@@ -217,6 +230,7 @@ def pesa(ob, base, rig, solo=None):
     for i, v in enumerate(ev.data.vertices): kd.insert(base.matrix_world @ v.co, i)
     kd.balance()
     escl = ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'head', 'foot', 'ball', 'calf')
+    if ob.name == 'veste' and ob.get('lunga'): escl = tuple(e for e in escl if e != 'calf')
     if solo: escl = tuple(b.name for b in rig.data.bones if not b.name.startswith(solo))
     # sotto il giro manica la stoffa segue il busto: con i pesi del braccio si
     # alzava come un'ala a ogni gesto
@@ -313,14 +327,23 @@ def ciocche(sp, base, rig):
     orecchio = max((V[i] for i in testa), key=lambda v: abs(v.x))
     def buona(f):
         si, c, _ = chioma(f)
+        if sp.get('taglio') and c.y < orecchio.y - 0.030 and c.z < zmax - 0.037 - 13 * c.x * c.x: return False      # la fronte scoperta
         return si and not (c.y < orecchio.y + 0.004 and c.z < orecchio.z + 0.012 + min(sp.get('stempia', 0.036), max(0.0, orecchio.y - 0.018 - c.y) * 1.1))
     buone = [f for f in facce if buona(f)]
-    aree = np.array([sum((V[f[k]] - V[f[0]]).cross(V[f[k + 1]] - V[f[0]]).length / 2 for k in range(1, len(f) - 1)) for f in buone])
+    orlo_ = set()                                                # le donne hanno la fronte scoperta: l'attaccatura è fatta di fili, non del bordo delle facce
+    if sp.get('taglio'):
+        conta = {}
+        for f in facce:
+            for i in f: conta[i] = conta.get(i, 0) + 1
+        for f in buone:
+            for i in f: conta[i] -= 1
+        orlo_ = {i for i, n in conta.items() if n > 0}
     r = np.random.default_rng(11); vv, ff, uv = [], [], []
     def semina(zona, N, lungo, largo_, alto_, verso):
         aree = np.array([sum((V[f[k]] - V[f[0]]).cross(V[f[k + 1]] - V[f[0]]).length / 2 for k in range(1, len(f) - 1)) for f in zona])
         usati = {}                                                # la cute scura: fra le ciocche non si vede la pelle
         for f in zona:
+            if any(i in orlo_ for i in f): continue
             q = []
             for i in f:
                 if i not in usati: usati[i] = len(vv); vv.append(V[i] + (V[i] - centro).normalized() * 0.0016)
@@ -335,7 +358,7 @@ def ciocche(sp, base, rig):
             lung = float(r.uniform(*lungo)) * (0.72 if p.z < centro.z + 0.03 else 1.0)
             largo = float(r.uniform(*largo_)); col = int(r.integers(0, 8)); arco = float(r.normal(0, 0.35))
             alto = float(r.uniform(*alto_)); base_ = len(vv); pos = p
-            for k, (t, q, s_) in enumerate(((0, 0.0012, 0.75), (0.35, alto, 1.0), (0.7, alto * 0.95, 0.72), (1.0, alto * 0.40, 0.22))):
+            for k, (t, q, s_) in enumerate(((0, 0.0012, 0.22 if sp.get('taglio') else 0.75), (0.35, alto, 1.0), (0.7, alto * 0.95, 0.72), (1.0, alto * 0.40, 0.22))):
                 if k:
                     pos = pos + d * lung * 0.34; pos = cute.find_nearest(pos)[0]
                     n = (pos - centro).normalized()
@@ -348,7 +371,61 @@ def ciocche(sp, base, rig):
                     ff.append([a + j, a + j + 1, a + j + 4, a + j + 3]); u0 = (col + 0.08 + j * 0.42) / 8; u1 = u0 + 0.42 / 8
                     t0, t1 = 0.06 + k * 0.31, 0.06 + (k + 1) * 0.31; uv.append([(u0, t0), (u1, t0), (u1, t1), (u0, t1)])
     N = int(sp.get('ciocche', 1050))
-    semina(buone, N, (0.018, 0.033), (0.0020, 0.0037), (0.0026, 0.0056), lambda p: p - cima)
+    taglio = sp.get('taglio')
+    if not taglio: semina(buone, N, (0.018, 0.033), (0.0020, 0.0037), (0.0026, 0.0056), lambda p: p - cima)
+    else:                                                        # le donne: capelli lunghi, tirati indietro
+        nuca = Vector((0, max(ys) + 0.004, centro.z + (0.012 if taglio == 'raccolta' else -0.035)))
+        def indietro(p):                                          # davanti salgono dalla fronte, ai lati vanno indietro, dietro scendono alla nuca
+            if p.y > centro.y + 0.015: return nuca - p
+            w = smooth(0.075, 0.035, abs(p.x)) if abs(p.x) > 0.035 else 1.0
+            return Vector((-p.x * 0.3, 1.0, 1.5 * w + 0.05))
+        bordo_ = [f for f in buone if any(i in orlo_ for i in f)]
+        semina(bordo_, 420, (0.045, 0.060), (0.0012, 0.0022), (0.0014, 0.0030), indietro)
+        semina(buone, int(N * 0.7), (0.040, 0.065), (0.0018, 0.0032), (0.0022, 0.0042), indietro)
+        def nastro(P, largo_, col, t0=0.10):
+            b0 = len(vv); m_ = len(P) - 1
+            for k, q in enumerate(P):
+                d = (P[min(m_, k + 1)] - P[max(0, k - 1)]).normalized(); fu = Vector((q.x - 0, q.y - centro.y, 0)).normalized(); l_ = d.cross(fu).normalized() * largo_ * (1.0 if k < m_ else 0.35)
+                vv.extend([q - l_, q + fu * 0.0018, q + l_])
+            for k in range(m_):
+                a = b0 + k * 3; u0 = (col + 0.06) / 8
+                for j in (0, 1): ff.append([a + j, a + j + 1, a + j + 4, a + j + 3]); uv.append([(u0 + j * 0.055, t0 + 0.85 * k / m_), (u0 + (j + 1) * 0.055, t0 + 0.85 * k / m_), (u0 + (j + 1) * 0.055, t0 + 0.85 * (k + 1) / m_), (u0 + j * 0.055, t0 + 0.85 * (k + 1) / m_)])
+        def cordone(P, raggio, col, lati=6):                     # una ciocca attorcigliata: ricci, treccia dello chignon
+            b0 = len(vv); m_ = len(P) - 1
+            for k, q in enumerate(P):
+                d = (P[min(m_, k + 1)] - P[max(0, k - 1)]).normalized(); a_ = d.cross(Vector((0.31, 0.2, 0.93))).normalized(); b_ = d.cross(a_); r_ = raggio * (1 if 0 < k < m_ else 0.45)
+                vv.extend([q + (a_ * math.cos(2 * math.pi * i / lati) + b_ * math.sin(2 * math.pi * i / lati)) * r_ for i in range(lati)])
+            for k in range(m_):
+                for i in range(lati):
+                    a = b0 + k * lati; j = (i + 1) % lati; ff.append([a + i, a + j, a + lati + j, a + lati + i]); u = (col + i / lati) / 8; w_ = 1 / lati / 8; uv.append([(u, .3 + .5 * k / m_), (u + w_, .3 + .5 * k / m_), (u + w_, .3 + .5 * (k + 1) / m_), (u, .3 + .5 * (k + 1) / m_)])
+        if taglio == 'raccolta':                                 # lo chignon: una treccia avvolta sulla nuca [ipotesi]
+            c0 = cute.find_nearest(nuca)[0]; asse = Vector((0, 1, 0.12)).normalized(); e1 = Vector((1, 0, 0)); e2 = asse.cross(e1)
+            for f0 in (0, 2.1, 4.2):
+                cordone([c0 + asse * (0.012 + 0.020 * k / 60 + 0.0035 * math.sin(k * 1.1 + f0)) + (e1 * math.cos(k * 0.30) + e2 * math.sin(k * 0.30)) * (0.034 - 0.028 * k / 60 + 0.0035 * math.cos(k * 1.1 + f0)) for k in range(61)], 0.0062, int(f0), 5)
+        else:
+            # davanti i ricci alti della moda flavia, già pronti: file di anelli
+            fronte = [Vector(q) for q in (sum((V[i] for i in f), Vector()) / len(f) for f in buone)]
+            for fila_ in range(4):
+                for i in range(17 - fila_):
+                    a = math.radians(-82 + 164 * (i + 0.5 * (fila_ % 2)) / (16 - fila_)); el = math.radians(28 + 13 * fila_)
+                    d = Vector((math.sin(a), -math.cos(a) * math.cos(el), math.sin(el) * (0.35 + 0.65 * math.cos(a)) + 0.25)).normalized()
+                    h = cute.ray_cast(centro + d * 0.25, -d, 0.25)[0]
+                    if h is None or min((h - q).length for q in fronte) > 0.014: continue
+                    c_ = h + d * (0.008 + 0.004 * fila_); e1 = d.cross(Vector((0, 0, 1))).normalized(); e2 = d.cross(e1); g = float(r.uniform(0, 6.28)); s_ = 1 if i % 2 else -1
+                    cordone([c_ + d * 0.0075 * math.sin(k / 10 * math.pi) + (e1 * math.cos(g + s_ * k * 0.92) + e2 * math.sin(g + s_ * k * 0.92)) * (0.0088 - 0.0062 * k / 10) for k in range(11)], 0.0036, int(r.integers(0, 8)), 5)
+            # dietro, sciolti sulle spalle: è la parte che si sta pettinando
+            veste = bpy.data.objects.get('veste'); W_ = [veste.matrix_world @ v.co for v in veste.data.vertices]; schiena = BVHTree.FromPolygons(W_ + V, [tuple(p.vertices) for p in veste.data.polygons] + [tuple(i + len(W_) for i in p.vertices) for p in base.data.polygons])
+            dietro = [f for f in buone if sum(V[i].y for i in f) / len(f) > centro.y + 0.02]
+            for f in [dietro[i] for i in r.integers(0, len(dietro), 210)]:
+                p = sum((V[i] for i in f), Vector()) / len(f); alto = float(r.uniform(0.004, 0.013)); P = [p + (p - centro).normalized() * alto]; x0 = max(-0.062, min(0.062, p.x * 0.75 + float(r.normal(0, 0.012)))); fine = zmax - float(r.uniform(0.47, 0.56)); z_ = P[0].z; prof = float(r.uniform(0.006, 0.030))
+                while z_ > fine:
+                    z_ -= 0.034; t = smooth(0, 0.14, P[0].z - z_); x_ = p.x + (x0 - p.x) * t; y_ = -1
+                    for dx in (-0.02, 0, 0.02):
+                        h = schiena.ray_cast(Vector((x_ + dx, 0.45, z_)), Vector((0, -1, 0)), 0.6)[0]
+                        if h: y_ = max(y_, h.y)
+                    y_ = max(y_ + prof, P[-1].y - 0.012); P.append(Vector((x_ + 0.004 * math.sin(z_ * 40 + p.x * 90), y_, z_)))
+                for _ in range(5): P = [P[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(P, P[1:], P[2:])] + [P[-1]]
+                nastro(P, float(r.uniform(0.0045, 0.0072)), int(r.integers(0, 8)))
     if sp.get('barba'):                                           # di qualche giorno, dal naso in giù [ipotesi]
         naso = min((V[i] for i in testa), key=lambda v: v.y); mento = min((V[i].z for i in testa if V[i].y < naso.y + 0.035), default=naso.z - 0.08)
         def barba(f):
@@ -465,20 +542,35 @@ def cintura(rig, base, mis):
     me.materials.append(materiale('cintura', lin((86, 58, 38)), 0.55)); pesa(ob, base, rig); return ob
 
 
+# di quanto scende e arretra il bacino di chi si siede, e lo sgabello
+SEDUTA, SELLA = (0, 0.36, -0.375), dict(y=0.40, z=0.435, r=0.20)
+
+
+def sgabello():
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=SELLA['r'], depth=0.06, location=(0, SELLA['y'], SELLA['z'] - 0.03)); return bpy.context.object
+
+
+def siedi(rig, k=1.0):
+    """il bacino sullo sgabello, i piedi a terra dov'erano"""
+    for n in ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'): rig.pose.bones[n].matrix_basis = Matrix()
+    bpy.context.view_layer.update(); b = rig.pose.bones['pelvis']; b.matrix = Matrix.Translation(Vector(SEDUTA) * k) @ b.matrix
+    bpy.context.view_layer.update(); piedi(rig)
+
+
 def tunica(sp, base, rig):
     """Il rettangolo di lana: due teli cuciti, stretti dalla cintura."""
     B = rig.data.bones; H = max(v.co.z for v in base.data.vertices)
     for l, s in (('l', 1), ('r', -1)): gira(rig, 'upperarm_' + l, (s, 0, -0.32)); gira(rig, 'lowerarm_' + l, (s, 0, -0.32))
     spalla = rig.pose.bones['upperarm_l'].head.copy(); gomito = rig.pose.bones['lowerarm_l'].head.copy()
     anche = B['thigh_l'].head_local.z
-    zv = anche + 0.115 * H / 1.7                                # la vita
-    ws = [v.co for v in base.data.vertices if abs(v.co.z - zv) < 0.015 and abs(v.co.x) < 0.25]
+    zv = anche + sp.get('vita', 0.115) * H / 1.7                # la vita (sotto il seno, nelle vesti femminili)
+    ws = [v.co for v in base.data.vertices if abs(v.co.z - zv) < 0.015 and abs(v.co.x) < (0.19 if 'vita' in sp else 0.25)]
     vx = max(abs(c.x) for c in ws); y0, y1 = min(c.y for c in ws), max(c.y for c in ws)
     cy, vy = (y0 + y1) / 2, (y1 - y0) / 2
     zalto = spalla.z + 0.085; largo = gomito.x * sp.get('largo', 0.86); zorlo = sp['orlo'] * H / 1.7
     lungo = zalto - zorlo + 0.10                                # 10 cm in più: lo sbuffo sopra la cintura
     passo = 0.0125; nx = int(2 * largo / passo); nz = int(lungo / passo)
-    collo = 0.105; bracc = 0.25                                 # mezza apertura del collo, altezza del giro manica
+    collo = sp.get('collo', 0.105); bracc = 0.25                                 # mezza apertura del collo, altezza del giro manica
     kv = int((zalto - zv + 0.07) / passo)                       # la riga che va sotto la cintura
     V, F = [], []
     cy_alto = spalla.y
@@ -511,6 +603,9 @@ def tunica(sp, base, rig):
     me = bpy.data.meshes.new('veste'); me.from_pydata(V, [], F)
     riga = me.attributes.new('sotto', 'FLOAT', 'POINT')          # metri sotto il giro manica
     for i in range(len(V)): riga.data[i].value = (i % ((nx + 1) * (nz + 1))) // (nx + 1) * passo - bracc
+    if 'sotto' in sp:                                            # le maniche e l'orlo della tunica di sotto spuntano dalla veste
+        t2 = me.attributes.new('tinta2', 'FLOAT', 'POINT')
+        for i, v in enumerate(V): t2.data[i].value = max(smooth(spalla.x + 0.028, spalla.x + 0.032, abs(v[0])) if riga.data[i].value < 0.02 else 0, smooth(lungo - 0.085, lungo - 0.080, riga.data[i].value + bracc))
     ob = bpy.data.objects.new('veste', me); bpy.context.scene.collection.objects.link(ob)
     uv = me.uv_layers.new(name='UVMap')
     for p in me.polygons:
@@ -538,13 +633,29 @@ def tunica(sp, base, rig):
         for n in chiavi: rig.pose.bones[n].rotation_mode = 'QUATERNION'; rig.pose.bones[n].keyframe_insert('rotation_quaternion', frame=f)
     segna(1); segna(40)
     for l, s in (('l', 1), ('r', -1)): gira(rig, 'upperarm_' + l, (s * 0.42, -0.12, -0.9)); gira(rig, 'lowerarm_' + l, (s * 0.16, -0.72, -0.66))
-    segna(72)
-    N = 95; cl.point_cache.frame_start = 1; cl.point_cache.frame_end = N
+    segna(72); N = 95
+    if sp.get('siede'):
+        # si siede mentre la stoffa cade: la gonna si appoggia sullo sgabello e
+        # sulle ginocchia, e la riga della cintura scende con il bacino
+        N = 150; sg = sgabello(); sg.modifiers.new('c', 'COLLISION'); sg.collision.thickness_outer = 0.004; sg.collision.cloth_friction = 10
+        giu = ob.shape_key_add(name='seduta', from_mix=False); d = Vector(SEDUTA)
+        for vi in fila: giu.data[vi].co = ob.data.vertices[vi].co + d
+        giu.value = 0; giu.keyframe_insert('value', frame=74); rig.pose.bones['pelvis'].rotation_mode = 'QUATERNION'
+        for f in range(74, 119, 2):
+            k = (f - 74) / 44; siedi(rig, k); giu.value = k; giu.keyframe_insert('value', frame=f)
+            for n in ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'):
+                b = rig.pose.bones[n]; b.rotation_mode = 'QUATERNION'; b.keyframe_insert('rotation_quaternion', frame=f); b.keyframe_insert('location', frame=f)
+        for c in ob.data.shape_keys.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
+            if 'seduta' in c.data_path:
+                for q in c.keyframe_points: q.interpolation = 'LINEAR'
+    ob['lunga'] = sp['orlo'] < 0.25
+    cl.point_cache.frame_start = 1; cl.point_cache.frame_end = N
     sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, N
     dico('tunica', len(V), 'vertici, simulo')
     for f in range(1, N + 1):
         sc.frame_set(f)
         if f % 30 == 0: dico('  fotogramma', f)
+    if sp.get('siede'): bpy.data.objects.remove(sg)
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     P = [ob.matrix_world @ v.co for v in ev.data.vertices]
     ob.modifiers.clear(); ob.shape_key_clear(); ob.vertex_groups.clear()
@@ -564,7 +675,8 @@ def tunica(sp, base, rig):
     # l'inverso della posa: la veste torna alla posa di riposo del corpo, con i
     # pesi presi dalla pelle più vicina
     pesa(ob, base, rig)
-    return ob, dict(zv=zv, vx=vx, vy=vy, cy=cy)
+    giu_ = SEDUTA if sp.get('siede') else (0, 0, 0)              # la cintura va dove sta il busto adesso
+    return ob, dict(zv=zv + giu_[2], vx=vx, vy=vy, cy=cy + giu_[1])
 
 
 SINISTRO = ('upperarm_l', 'lowerarm_l', 'hand_l', 'thumb', 'index', 'middle', 'ring', 'pinky')
@@ -784,13 +896,18 @@ def alleggerisci(sp, veste, triangoli=7000, lato=1024):
     attivo(veste); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
     m = veste.data.materials[0]
-    strati = 'orlo' in veste.data.attributes; vicino = (0.005, 0.012) if strati else (0.012, 0.03)      # fra due strati il raggio lungo prende quello sbagliato
+    strati = 'orlo' in veste.data.attributes; vicino = (0.005, 0.012) if strati or veste.get('lunga') else (0.012, 0.03)      # fra due strati il raggio lungo prende quello sbagliato
     nor = cuoci(veste, 'NORMAL', lato, alta, 8, vicino); ao = cuoci(veste, 'AO', lato, alta, 24, vicino); bordo = None
     if strati:                                                   # la striscia di porpora
         q = bpy.data.materials.new('maschera'); q.use_nodes = True; nq, lq = q.node_tree.nodes, q.node_tree.links
         t = nq.new('ShaderNodeAttribute'); t.attribute_name = 'orlo'; c = nq.new('ShaderNodeMath'); c.operation = 'LESS_THAN'; c.inputs[1].default_value = 0.07
         e = nq.new('ShaderNodeEmission'); lq.new(t.outputs['Fac'], c.inputs[0]); lq.new(c.outputs[0], e.inputs['Strength']); lq.new(e.outputs[0], nq['Material Output'].inputs['Surface'])
         veste.data.materials[0] = q; im = cuoci(veste, 'EMIT', lato, None, 4); veste.data.materials[0] = m; bordo = np.clip(np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1], 0, 1); bpy.data.images.remove(im)
+    if 'tinta2' in veste.data.attributes:
+        q = bpy.data.materials.new('maschera'); q.use_nodes = True; nq, lq = q.node_tree.nodes, q.node_tree.links
+        t = nq.new('ShaderNodeAttribute'); t.attribute_name = 'tinta2'; e = nq.new('ShaderNodeEmission'); lq.new(t.outputs['Fac'], e.inputs['Strength']); lq.new(e.outputs[0], nq['Material Output'].inputs['Surface'])
+        alta.data.materials.clear(); alta.data.materials.append(q); im = cuoci(veste, 'EMIT', lato, alta, 4, vicino); due = np.clip(np.array(im.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1], 0, 1); bpy.data.images.remove(im)
+    else: due = None
     bpy.data.objects.remove(alta, do_unlink=True)
     a = np.array(ao.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :1]; a = 0.6 + 0.4 * a if strati else a; rng = np.random.default_rng(79)
     lana = np.array([c / 255 for c in sp['lana']], dtype=np.float32)
@@ -799,6 +916,7 @@ def alleggerisci(sp, veste, triangoli=7000, lato=1024):
     r = g[i0] * (1 - f[:, None]) + g[i0 + 1] * f[:, None]; r = r[:, i0] * (1 - f) + r[:, i0 + 1] * f
     trama = 1 + 0.05 * (r.reshape(-1, 1) - 0.5) + 0.035 * (rng.random((lato * lato, 1)) - 0.5)
     ombra = (0.55 + 0.45 * a) ** (1 / 1.5); fredda = np.array([1, 1, 1]) * ombra + (1 - ombra) * np.array([0.10, 0.05, 0])
+    if due is not None: lana = lana * (1 - due) + np.array(sp['sotto'], dtype=np.float32) / 255 * due
     if bordo is not None: lana = lana * (1 - bordo) + np.array([112, 34, 52], dtype=np.float32) / 255 * bordo
     px = np.ones((lato * lato, 4), dtype=np.float32); px[:, :3] = np.clip(lana * fredda * trama, 0, 1)
     col = bpy.data.images.new(veste.name + '-colore', lato, lato); col.pixels.foreach_set(px.ravel()); col.update(); col.pack()
@@ -1096,6 +1214,60 @@ def banco(piano=0.86, con_pasta=True):
     p.data.materials.append(materiale('pasta', lin((232, 214, 176)), 0.6)); return [o, p]
 
 
+# la testa di lei seduta vista dall'ancella, che sta mezzo metro dietro (y verso le spalle)
+DISTACCO = Vector((0.04, 0.86, 0))                               # l'ancella, nel sistema della matrona
+
+
+def specchio(rig, base):
+    """Seduta, regge lo specchio e si guarda; a ogni colpo di pettine la testa
+    cede appena. Scritto a mano [regia]; lo specchio è una forma comune [ipotesi]."""
+    def in_posa(k):
+        siedi(rig); s_ = k * 10.0; tira = sum(math.exp(-((s_ - c) / 0.45) ** 2) for c in (1.6, 4.6)); gira_ = tappe(s_, (0, 0.0), (6.4, 0.0), (7.2, 16.0), (8.6, 12.0), (9.6, 0.0), (10, 0.0))
+        pb = rig.pose.bones; resp = 0.6 * math.sin(2 * math.pi * 3 * k)
+        ruota(rig, 'spine_01', (1 + resp, 'X')); ruota(rig, 'spine_02', (1, 'X')); ruota(rig, 'neck_01', (2 - 2.0 * tira, 'X'), (gira_ * 0.4, 'Z')); ruota(rig, 'head', (4 - 2.5 * tira, 'X'), (gira_ * 0.6, 'Z'))
+        g = Vector((0.13, -0.08, 0.885 + 0.006 * resp)) + Vector((0.05, 0.02, 0.0)) * gira_ / 16; su = Vector((-0.12, -0.30, 1)).normalized()
+        mano = Vector((-0.55, -0.80, 0.15)).normalized(); palmo = su.cross(mano).normalized()
+        braccio(rig, 'l', 1, g - mano * 0.085 + palmo * 0.028, (0.7, 0.3, -0.75)); orienta_mano(rig, 'l', mano, 1, su); chiudi(rig, 'l', 1, 60, 26)
+        braccio(rig, 'r', -1, (-0.095, 0.070, 0.642), (-0.7, 0.5, -0.4)); orienta_mano(rig, 'r', (0.42, -1, -0.10), -1); chiudi(rig, 'r', -1, 10, 5)
+        return g, su
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); g, su = in_posa(0)
+    manico = vaso('manico', [(0, -.055), (.009, -.052), (.007, -.02), (.008, .03), (.006, .062), (0, .064)], (176, 170, 156), 12)
+    disco = vaso('disco', [(0, -.004), (.074, -.004), (.080, 0), (.074, .004), (.070, .002), (0, .002)], (206, 202, 190), 36); disco.data.transform(Matrix.Translation((0, 0, .138)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+    for q in disco.data.polygons: q.use_smooth = min(math.hypot(disco.data.vertices[i].co.x, disco.data.vertices[i].co.z - .138) for i in q.vertices) > 0.01
+    y = Vector((-0.15, 0.9, 0.3)); y = (y - su * y.dot(su)).normalized(); x = y.cross(su); posto = Matrix.Translation(g) @ Matrix((x, y, su)).transposed().to_4x4()
+    for o in (manico, disco):
+        q = o.data.materials[0].node_tree.nodes['Principled BSDF']; q.inputs['Metallic'].default_value = 0.25; q.inputs['Roughness'].default_value = 0.28;      # nel sito non c'è un ambiente da riflettere: metallo pieno vorrebbe dire nero
+        impugna(rig, o, 'hand_l', posto)
+    anima(rig, 'specchio', 10.0, in_posa)
+
+
+def pettina(rig, base):
+    """L'ancella passa il pettine nei capelli due volte, dall'alto in basso, li
+    sostiene con la sinistra, poi si sporge a controllare. Dura quanto il gesto
+    di chi è seduta. Scritto a mano [regia]; il pettine è una forma comune [ipotesi]."""
+    A = Vector((-0.01, 0.525, 1.215)) - DISTACCO; B = Vector((-0.01, 0.510, 0.90)) - DISTACCO; via = Vector((-0.10, 0.12, 0.06))
+    def in_posa(k):
+        s_ = k * 10.0; p = tappe(s_, (0, A + via), (0.5, A + via), (0.9, A), (2.6, B), (3.1, B + via), (3.6, A + via), (3.9, A), (5.6, B), (6.2, B + via), (7.0, A + via * 1.6), (9.2, A + via * 1.6), (10, A + via))
+        controlla = tappe(s_, (0, 0.0), (6.2, 0.0), (7.2, 1.0), (8.6, 1.0), (9.6, 0.0), (10, 0.0)); basso = (A.z - p.z) / 0.33
+        busto(rig, k, 9 + 5 * max(0, basso), (26 + 5 * basso - 6 * controlla, 14 * controlla), 6 * controlla)
+        mano = Vector((0.30, -0.95, -0.10)).normalized(); su = Vector((0.92, 0.28, 0.25)).normalized()
+        braccio(rig, 'r', -1, p - mano * 0.125 + Vector((-0.055, 0, 0.012)), (-0.8, 0.2, -0.55)); orienta_mano(rig, 'r', mano, -1, su); chiudi(rig, 'r', -1, 44, 26)
+        q = tappe(s_, (0, B), (0.6, B + Vector((0, 0, 0.16))), (2.6, B + Vector((0, 0, 0.02))), (3.8, B + Vector((0, 0, 0.16))), (5.6, B + Vector((0, 0, 0.02))), (7.2, B + Vector((0.10, 0.04, 0.30))), (9.0, B + Vector((0.10, 0.04, 0.30))), (10, B)); m2 = Vector((-0.75, -0.65, 0.10)).normalized()
+        braccio(rig, 'l', 1, q - m2 * 0.10 + Vector((0.03, 0.01, 0)), (0.8, 0.2, -0.55)); orienta_mano(rig, 'l', m2, 1, (0.1, -0.2, 1)); chiudi(rig, 'l', 1, 26, 14)
+        return p
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); in_posa(0.09); p = A                                     # a k=0,09 il pettine è nei capelli
+    V, F = [], []
+    def scatola(x0, x1, y0, y1, z0, z1):
+        n = len(V); V.extend([(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]); F.extend([tuple(n + i for i in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))])
+    scatola(-.045, .045, .012, .034, -.0025, .0025)              # il dorso, poi i denti verso i capelli
+    for i in range(19): scatola(-.044 + i * .0049, -.0412 + i * .0049, -.020, .012, -.0014, .0014)
+    me = bpy.data.meshes.new('pettine'); me.from_pydata(V, [], F); o = bpy.data.objects.new('pettine', me); bpy.context.scene.collection.objects.link(o); me.materials.append(materiale('osso', lin((222, 208, 176)), 0.5))
+    impugna(rig, o, 'hand_r', Matrix.Translation(p))
+    anima(rig, 'pettina', 10.0, in_posa)
+
+
 def esporta(rig, file, passo=1):
     for im in bpy.data.images:
         if not im.size[0]: continue
@@ -1158,10 +1330,11 @@ if __name__ == '__main__':
         collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
         if manto: calcei(rig, base)
         elif not sp.get('scalzo'): sandali(rig, base)
-        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'martella': martella, 'parla': parla}[g](rig, base)
+        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'martella': martella, 'parla': parla, 'specchio': specchio, 'pettina': pettina}[g](rig, base)
         esporta(rig, os.path.join(usc, arg[0] + '.glb'), 1 if g == 'martella' else 2)
         sc = bpy.context.scene; n = sc.frame_end
-        if g not in ('pesta', 'martella', 'parla'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
+        if g == 'specchio': sgabello()
+        elif g not in ('pesta', 'martella', 'parla', 'pettina'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
         sc.frame_set({'impasta': 21, 'versa': int(n * 0.33), 'parla': 50}.get(g, int(n * 0.5))); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
         foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)
-        sc.frame_set(3); foto(os.path.join(usc, 'volto.png'), (0.42, -1.25, 1.58), (0, -0.16, 1.45), 560, 640, 24, 75)
+        sc.frame_set(3); giu_ = -0.33 if sp.get('siede') else 0; foto(os.path.join(usc, 'volto.png'), (0.42, -1.25 - giu_, 1.58 + giu_), (0, -0.16 - giu_, 1.45 + giu_), 560, 640, 24, 75)
