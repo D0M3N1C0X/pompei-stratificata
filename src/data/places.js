@@ -42,6 +42,8 @@ export const PLACES = [
   { id:"officina", x:6.57, z:15.3, y:3, from:0, to:7 },
   // il magistrato in toga che parla nel foro (scene/oratore.js)
   { id:"oratore", x:-109.9, z:2.9, y:3, from:0, to:7 },
+  // una bottega di alimentari qualunque, per spiegare le tabernae (scene/tabernae.js)
+  { id:"tabernae", x:-27.2, z:14.8, y:3, from:0, to:7 },
   // accanto al punto d'ingresso: di che cosa sono fatti strada e muri
   { id:"materiali", x:-74, z:14.6, y:2.4, from:0, to:7 },
   // accanto: chi sono le persone che si vedono, fase per fase, e da dove vengono

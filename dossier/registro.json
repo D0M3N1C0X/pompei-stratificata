@@ -106,6 +106,25 @@
       }
     },
     {
+      "id": "tabernae",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "Le botteghe e le porte lungo le strade",
+        "en": "The shops and doors along the streets"
+      },
+      "testo": {
+        "it": "Dalle fonti (voci «Taberna», it. e en.wikipedia.org): una stanza sola ai lati dell'ingresso di casa, la porta larga sulla strada, a volte il bancone, a volte il mezzanino di legno con la scala interna. <strong>Ipotesi</strong>: dove stanno, tutte le misure, che cosa vende ciascuna, le merci, quante sono chiuse, le assi che le chiudono e le porte di legno delle case. Nessuna è una bottega nota: quelle con un nome e una fonte hanno la loro voce. <strong>Regia</strong>: i bottegai, otto figure che stanno nelle botteghe più vicine a chi cammina.",
+        "en": "From the sources (entries “Taberna”, it. and en.wikipedia.org): a single room on either side of the house entrance, the wide doorway onto the street, sometimes a counter, sometimes a wooden mezzanine with an inside stair. <strong>Hypothesis</strong>: where they are, all the measurements, what each one sells, the goods, how many are closed, the boards that close them and the wooden doors of the houses. None is a known shop: those with a name and a source have their own entry. <strong>Staging</strong>: the shopkeepers, eight figures who stand in the shops nearest to the walker."
+      },
+      "codice": {
+        "src/scene/tabernae.js": {
+          "ipotesi": 1,
+          "regia": 1
+        }
+      }
+    },
+    {
       "id": "protagonisti",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",
@@ -126,18 +145,18 @@
     {
       "id": "case",
       "livello": "ipotesi",
-      "aggiornata": "2026-12-22",
+      "aggiornata": "2026-12-23",
       "titolo": {
         "it": "Case, botteghe, atri e peristili di Pompei",
         "en": "Houses, shops, atria and peristyles at Pompeii"
       },
       "testo": {
-        "it": "Elementi tipici della casa pompeiana aggiunti alle case del generatore, che <strong>non sono rilevate</strong>: 276 botteghe con il bancone (apertura di 2,4 × 2,8 m, bancone alto 95 cm), uno zoccolo dipinto alto 1 m (dal 15 novembre 2026 anche sui muri delle tre case con la pianta, Fauno, Vettii e Menandro, finché la città è intera; lì gli spazi sotto i 50 m² ricavati dalla pianta hanno il tetto e un pavimento di cocciopesto, i più grandi restano aperti; i quattro atri con l'impluvio disegnato da Mau, due nel Fauno e due nei Vettii, hanno il tetto con il compluvio e la vasca, misurata sul disegno; gli altri atri restano aperti, anche se erano coperti). Finestre di 70 × 90 cm, colonne di 40 cm alte 3 m ogni 3 m nei peristili. Misure, frequenze e posizioni non vengono da una fonte. Le case del generatore sono larghe 8–18 m e profonde 12–24 m. Le tre case con la pianta stanno nell'isolato giusto, ma il posto esatto è approssimato, perché la griglia delle vie nella scena è raddrizzata.",
-        "en": "Typical features of the Pompeian house added to the generator's houses, which <strong>are not surveyed</strong>: 276 shops with a counter (opening 2.4 × 2.8 m, counter 95 cm high), a painted dado 1 m high (since 15 November 2026 also on the walls of the three houses with a plan, Faun, Vettii and Menander, while the city is intact; there the spaces under 50 m² derived from the plan have a roof and a cocciopesto floor, and the larger ones stay open; the four atria with the impluvium drawn by Mau, two in the Faun and two in the Vettii, have a roof with the compluvium and the basin, measured on the drawing; the other atria stay open, although they were roofed). Windows of 70 × 90 cm, columns of 40 cm, 3 m tall, every 3 m in the peristyles. Measurements, frequencies and positions do not come from a source. The generator's houses are 8–18 m wide and 12–24 m deep. The three houses with a plan stand in the right block, but their exact place is approximate, because the street grid in the scene is straightened."
+        "it": "Elementi tipici della casa pompeiana aggiunti alle case del generatore, che <strong>non sono rilevate</strong>: 276 botteghe (apertura di 2,4 × 2,8 m, bancone alto 95 cm), di cui 46 chiuse e 230 in cui dal 23 dicembre 2026 si entra, uno zoccolo dipinto alto 1 m (dal 15 novembre 2026 anche sui muri delle tre case con la pianta, Fauno, Vettii e Menandro, finché la città è intera; lì gli spazi sotto i 50 m² ricavati dalla pianta hanno il tetto e un pavimento di cocciopesto, i più grandi restano aperti; i quattro atri con l'impluvio disegnato da Mau, due nel Fauno e due nei Vettii, hanno il tetto con il compluvio e la vasca, misurata sul disegno; gli altri atri restano aperti, anche se erano coperti). Finestre di 70 × 90 cm, colonne di 40 cm alte 3 m ogni 3 m nei peristili. Misure, frequenze e posizioni non vengono da una fonte. Le case del generatore sono larghe 8–18 m e profonde 12–24 m. Le tre case con la pianta stanno nell'isolato giusto, ma il posto esatto è approssimato, perché la griglia delle vie nella scena è raddrizzata.",
+        "en": "Typical features of the Pompeian house added to the generator's houses, which <strong>are not surveyed</strong>: 276 shops (opening 2.4 × 2.8 m, counter 95 cm high), 46 of them closed and 230 that can be entered since 23 December 2026, a painted dado 1 m high (since 15 November 2026 also on the walls of the three houses with a plan, Faun, Vettii and Menander, while the city is intact; there the spaces under 50 m² derived from the plan have a roof and a cocciopesto floor, and the larger ones stay open; the four atria with the impluvium drawn by Mau, two in the Faun and two in the Vettii, have a roof with the compluvium and the basin, measured on the drawing; the other atria stay open, although they were roofed). Windows of 70 × 90 cm, columns of 40 cm, 3 m tall, every 3 m in the peristyles. Measurements, frequencies and positions do not come from a source. The generator's houses are 8–18 m wide and 12–24 m deep. The three houses with a plan stand in the right block, but their exact place is approximate, because the street grid in the scene is straightened."
       },
       "codice": {
         "src/app.js": {
-          "ipotesi": 9,
+          "ipotesi": 7,
           "disegno": 2,
           "approssimato": 1
         }
