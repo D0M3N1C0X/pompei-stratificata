@@ -56,6 +56,7 @@ import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
 import { banconi, collisioni as collisioniTabernae, creaTabernae, fronte, pianterreno } from './scene/tabernae.js';
+import { creaTetti, scatole } from './scene/tetti.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { caricatoreGLTF } from './scene/caricatore.js';
@@ -362,7 +363,7 @@ let shadowsOn = true, labelsOn = true;
 
 const BOX = new BoxGeometry(1,1,1);
 const CYL = new CylinderGeometry(0.5,0.5,1,8);
-const HOUSES_ROOF = [];
+const TETTI_CASE = [];                        // { rett, y0, colore }: vedi scene/tetti.js
 const isTouch = matchMedia('(pointer: coarse)').matches;
 
 const buckets = new Map();
@@ -701,7 +702,7 @@ for(const casa of HOUSES){
   const floors = grand ? 2 : (rnd() > 0.32 ? 2 : 1);
   casa[5] = floors;                      // per le finestre del piano di sopra
   if(visitabile(casa)){
-    costruisci(visitabile(casa), block, HOUSES_ROOF, tone, rnd() > 0.45 ? PAL.roof : PAL.roof2);
+    costruisci(visitabile(casa), block, TETTI_CASE, tone, rnd() > 0.45 ? PAL.roof : PAL.roof2);
     continue;
   }
   // sulla strada: la porta e le botteghe, scavate nel muro del pianterreno
@@ -719,21 +720,9 @@ for(const casa of HOUSES){
   }
   if(grand && w > 7) block(x+w*0.45, 0, cz, 0.7, 1, d-2*t, tone);
 
-  // tetto a falda a gradoni sulla fascia perimetrale
+  // il tetto a falde (scene/tetti.js)
   const r = rnd() > 0.45 ? PAL.roof : PAL.roof2;
-  const y0 = floors;
-  const steps = [
-    [w+0.7, d+0.7, 0.00, 0.22],
-    [w+0.1, d+0.1, 0.22, 0.20],
-    [w-0.6, d-0.6, 0.42, 0.18]
-  ];
-  for(const [sw,sd,off,hh] of steps){
-    const th = t + 1.0 - off*1.4;
-    HOUSES_ROOF.push([cx, y0+off, z+t-0.1,   sw, hh, th, r]);
-    HOUSES_ROOF.push([cx, y0+off, z+d-t+0.1, sw, hh, th, r]);
-    HOUSES_ROOF.push([x+t-0.1, y0+off, cz,   th, hh, sd-2*t, r]);
-    HOUSES_ROOF.push([x+w-t+0.1, y0+off, cz, th, hh, sd-2*t, r]);
-  }
+  TETTI_CASE.push({ rett:[x, z, w, d], y0:floors, colore:r });
 }
 
 /* --------------------------------------------------------- monumenti */
@@ -782,7 +771,7 @@ colonnade(-152, 26, 12, 12, 3, 2.4, PAL.column);
 for(let i=0;i<5;i++){
   block(-104+i*7, 0, 48, 6, 1, 12, PAL.wall1);
   block(-104+i*7, 1, 48, 6, 1, 12, PAL.wall2);
-  HOUSES_ROOF.push([-104+i*7, 2, 48, 6.6, 0.45, 12.6, PAL.roof]);
+  TETTI_CASE.push({ rett:[-107+i*7, 42, 6, 12], y0:2, colore:PAL.roof });
 }
 
 block(-84, 0.02, 46, 18, 0.1, 16, PAL.stone);
@@ -845,7 +834,7 @@ block(124, 0.02, 36, 12, 0.08, 9, 0x8f8674);
 
 block(-178, 0, -72, 16, 1, 14, PAL.wall1);
 block(-178, 1, -72, 16, 1, 14, PAL.wall3);
-HOUSES_ROOF.push([-178, 2, -72, 17, 0.5, 15, PAL.roof]);
+TETTI_CASE.push({ rett:[-186, -79, 16, 14], y0:2, colore:PAL.roof });
 colonnade(-186, -79, 16, 14, 3.5, 2.2, PAL.column);
 
 for(let i=0;i<9;i++){
@@ -1289,17 +1278,10 @@ costruisciVesuvio();
 
 const roofsA = new Group(), roofsB = new Group();
 scene.add(roofsA, roofsB);
-{
-  const a = [], b = [];
-  HOUSES_ROOF.forEach((r,i) => ((i%5<3) ? a : b).push(r));
-  const byColor = arr => {
-    const m = new Map();
-    arr.forEach(r => { const k=r[6]; if(!m.has(k)) m.set(k,[]); m.get(k).push(r); });
-    return m;
-  };
-  for(const [col,list] of byColor(a)) bakeTracked(list, col, BOX, roofsA);
-  for(const [col,list] of byColor(b)) bakeTracked(list, col, BOX, roofsB);
-}
+const TETTI = creaTetti(TETTI_CASE, PBR.tile, [clipPlane]);
+roofsA.add(...TETTI.a); roofsB.add(...TETTI.b); scene.add(TETTI.vicini);
+shadowCasters.push(...TETTI.a, ...TETTI.b);
+allMaterials.push(...[...TETTI.a, ...TETTI.b, ...TETTI.vicini.children].map(m => m.material));
 /* Lo zoccolo dipinto nelle tre case misurate: una fascia rossa alta un metro
    su ogni faccia dei muri della pianta, come sulle facciate del generatore.
    Senza, nella vigilia queste tre erano le sole case di muro nudo, già
@@ -3407,6 +3389,7 @@ function passo(){
   // sui marciapiedi prima del 79, sul deposito dopo: a scala vera chi lavora
   // ai recuperi sparirebbe sotto la cenere
   TABERNAE.update(camera.position);
+  TETTI.update(camera.position, roofsB.visible);
   inhabitants.update(t, dt, depositCurrent);
   interni.update(t, dt, depositCurrent);
   for(const b of INTERNI_VISITABILI){
@@ -3809,7 +3792,7 @@ if(new URLSearchParams(location.search).has('debug')){
     // in unità), per cuocere la luce in Blender (strumenti/blender/luce_cotta.py)
     geometria: () => ({
       blocchi: [...buckets.values()].flatMap(b => b.list.map(c => c.slice(0, 6))),
-      tetti: HOUSES_ROOF.map(r => r.slice(0, 6)),
+      tetti: TETTI_CASE.flatMap(scatole),
       terreno: TERRACE.map(p => p.slice())
     }),
     caseInterne: () => MURI_INTERNI.map(c => ({ x0:c.x0, z0:c.z0, x1:c.x1, z1:c.z1 })),

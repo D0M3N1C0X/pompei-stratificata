@@ -6,9 +6,7 @@
    resto della città non cambia. Qui c'è tutto quello che app.js deve sapere
    di loro; com'è fatta ciascuna sta nel suo modulo, insieme alle fonti.
 
-   I tetti [ipotesi] sono quattro falde per bottega, in tre strati: dodici
-   pezzi come le altre case, perché la divisione dei tetti fra le fasi va per
-   numero d'ordine.
+   I tetti [ipotesi] sono fino a quattro falde per bottega (scene/tetti.js).
    ===================================================================== */
 import * as panificio from './panificio.js';
 import * as caupona from './caupona.js';
@@ -63,8 +61,11 @@ export function costruisci(b, block, tetti, tono, coppi){
   const [x, z] = b.casa;
   for(const [a, c, e, f] of b.modulo.MURI) block(x + (a+e)*M/2, 0, z + (c+f)*M/2, (e-a)*M, 1, (f-c)*M, tono);
   block(x + b.sopra[0]*M, 0.72, z + 0.05, b.sopra[1], 0.28, 0.1, tono);
-  for(const [k, off, hh] of [[0, 0, 0.1], [0.25, 0.1, 0.09], [0.5, 0.19, 0.08]])
-    for(const [cx, cz, w, d, s] of b.tetto(x, z, k)) tetti.push([cx, 1 + off, cz, w, hh * s, d, coppi]);
+  // le falde che coprono tutto il lotto fanno un tetto solo; con un cortile, ognuna il suo
+  const f = b.tetto(x, z, 0).map(([cx, cz, w, d]) => [cx - w/2 + 0.12, cz - d/2 + 0.12, w - 0.24, d - 0.24]).filter(r => r[2] > 0.1 && r[3] > 0.1);
+  const x0 = Math.min(...f.map(r => r[0])), z0 = Math.min(...f.map(r => r[1])), x1 = Math.max(...f.map(r => r[0] + r[2])), z1 = Math.max(...f.map(r => r[1] + r[3]));
+  const pieno = f.reduce((q, r) => q + (r[2] + 0.24) * (r[3] + 0.24), 0) > 0.95 * (x1 - x0) * (z1 - z0);
+  for(const rett of pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f) tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true });
 }
 
 /** Dove non si passa, nel formato di MURI_INTERNI (app.js). */
