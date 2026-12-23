@@ -57,6 +57,7 @@ import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
 import { banconi, collisioni as collisioniTabernae, creaTabernae, fronte, pianterreno } from './scene/tabernae.js';
 import { ZOCCOLI, creaIntonaci, zoccolo } from './scene/intonaci.js';
+import { carriFermi, collisioniCarri, controMuro, creaArredi } from './scene/arredi.js';
 import { creaTetti, scatole } from './scene/tetti.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
@@ -959,13 +960,10 @@ CROSSINGS.forEach(({ c:[cx,cz], vie }, i) => {
   });
   if(i % 2 === 0){
     // fontana pubblica all'angolo: vasca 1,6 × 1,2 m alta 0,8, pilastro 1,4 m
-    // [ordine di grandezza, non rilevato]. Prima: 8 × 6 m e 2,5 m d'altezza.
+    // [ordine di grandezza, non rilevato]; il modello è in scene/arredi.js
     const a0 = vie[0], b0 = vie[1];
     const fx = cx + b0.w/2 + b0.mw*0.5 + 0.2, fz = cz + a0.w/2 + a0.mw*0.5 + 0.2;
     FONTANE.push({ x:fx, z:fz, id:'fontana', raggio:1.2 });
-    block(fx, 0, fz, 0.4, 0.2, 0.3, PAL.stone);
-    block(fx, 0.2, fz, 0.34, 0.01, 0.24, 0x5d7278);
-    block(fx, 0, fz-0.18, 0.11, 0.35, 0.11, PAL.civic);
   }
 });
 
@@ -1258,6 +1256,10 @@ const ALBERI = creaCipressi(CIPRESSI, { clip:[clipPlane] });
 cityGroup.add(ALBERI.mesh);
 shadowCasters.push(ALBERI.mesh);
 allMaterials.push(ALBERI.material);
+// anfore, ceste, panche, carri e fontane (scene/arredi.js)
+const CARRI = carriFermi(STREETS, CROSSINGS.map(q => q.c), (x, z) => inPoly(x, z, WALLS));
+const ARREDI = creaArredi([...controMuro(HOUSES), ...CARRI, ...FONTANE.map(f => ({ tipo:'fontana', x:f.x, z:f.z, y:0, giro:0 }))], [clipPlane]);
+scene.add(ARREDI.gruppo); shadowCasters.push(...ARREDI.ombre); allMaterials.push(ARREDI.materiale);
 const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane])];
 const TABERNAE = creaTabernae(HOUSES.filter(c => c.fronte).map(c => c.fronte), [clipPlane], BOTTEGAI);
 cityGroup.add(TABERNAE.gruppo);
@@ -1671,7 +1673,7 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
 MURI_INTERNI.push(...VISITABILI.map(collisioni), collisioniPodio());
 // le botteghe a parte: il punto d'ingresso nella città si cerca come se fossero
 // chiuse, se no si comincerebbe la visita dentro o addosso a una bottega
-const MURI_TUTTI = [...MURI_INTERNI, ...HOUSES.map(c => c.fronte && collisioniTabernae(c, c.fronte, HOUSES)).filter(Boolean)];   // muri e arredi, con la stessa regola
+const MURI_TUTTI = [...MURI_INTERNI, ...HOUSES.map(c => c.fronte && collisioniTabernae(c, c.fronte, HOUSES)).filter(Boolean), ...collisioniCarri(CARRI)];   // muri e arredi, con la stessa regola
 // monumenti solidi (escluse le piazze percorribili: Foro, Foro Triangolare, Palestra)
 [[-131,16,26,20],[-148,26,20,16],[-107,42,30,14],[-80,40,28,26],
  [-74,54,26,14],[-64,36,16,14],[-55,-3,15,13],[-96,-24,18,14],
@@ -1885,6 +1887,7 @@ function applyEpoch(i, silent){
   mercatoGroup.visible = i === 0;
   for(const b of INTERNI_VISITABILI) b.sala.epoca(i);
   TABERNAE.epoca(i);
+  ARREDI.epoca(i);
   inhabitants.setEpoch(i);
   interni.setEpoch(i);
   applyLight();
@@ -3404,6 +3407,7 @@ function passo(){
   // ai recuperi sparirebbe sotto la cenere
   TABERNAE.update(camera.position);
   TETTI.update(camera.position, roofsB.visible);
+  ARREDI.update(camera.position);
   inhabitants.update(t, dt, depositCurrent);
   interni.update(t, dt, depositCurrent);
   for(const b of INTERNI_VISITABILI){
@@ -3801,6 +3805,7 @@ if(new URLSearchParams(location.search).has('debug')){
       return r;
     },
     botteghe: () => BOTTEGHE.slice(),
+    arredi: () => ({ ...ARREDI.quanti(), dove:CARRI.map(c => [c.x, c.z]), fontane:FONTANE.map(f => [f.x, f.z]) }),
     manifesti: () => ({ ...FACCIATE.quanti, dove:FACCIATE.dove.map(m => [m.quale, ...m.casa.slice(0, 4), m.bi, m.a]) }),
     tabernae: () => ({ ...TABERNAE.stato(), elenco:TABERNAE.aperte }),
     // la città come elenco di blocchi [x, y, z, l, h, p] (centro e misure,
