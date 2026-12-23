@@ -278,8 +278,9 @@ function makeAgents(count, species, routes, random, flow, sites=[]){
 }
 
 // { x, z, verso:[dx, dz] }: guarda in quella direzione e non si muove
-function personaFerma({ x, z, verso }, i){
-  return { fermo:{ x, z, verso }, scale:METRO*(0.93+((i*37)%17)/17*0.14), phase:(i*2.399)%(Math.PI*2), speedMetres:1.1,
+// il posto si rilegge a ogni fotogramma: può cambiare; x null, non c'è
+function personaFerma(posto, i){
+  return { fermo:posto, scale:METRO*(0.93+((i*37)%17)/17*0.14), phase:(i*2.399)%(Math.PI*2), speedMetres:1.1,
     strideFrequency:9.6, walkBlend:0, offset:0, activityPlace:null, pauseChance:0 };
 }
 
@@ -318,7 +319,7 @@ function updateMesh(mesh, agents, count, delta, flow, suolo=0){
       const { x, z, verso }=actor.fermo;
       TEMP.position.set(x,Math.max(0,suolo),z);
       TEMP.rotation.set(0,Math.atan2(-verso[0],-verso[1])+(mesh.userData.fronte||0),0);
-      TEMP.scale.setScalar(actor.scale); TEMP.updateMatrix();
+      TEMP.scale.setScalar(x===null ? 0 : actor.scale); TEMP.updateMatrix();
       mesh.setMatrixAt(i,TEMP.matrix);
       continue;
     }

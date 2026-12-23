@@ -55,6 +55,7 @@ import { DOT, PBR, TEX, TEXMAP, SCALA_MONDO, mappaMondo } from './scene/textures
 import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
+import { banconi, collisioni as collisioniTabernae, creaTabernae, fronte, pianterreno } from './scene/tabernae.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { caricatoreGLTF } from './scene/caricatore.js';
@@ -685,6 +686,12 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
 /* Le botteghe visitabili (src/scene/visitabili.js) prendono il lotto di una
    casa del generatore; i suoi numeri si estraggono lo stesso. */
 const VISITABILI = trovaBotteghe(HOUSES);
+// il lato della casa più vicino a una strada (0 nord, 1 sud, 2 ovest, 3 est), o null se è lontano
+function latoStrada([x, z, w, d]){
+  let bi = 0, bd = 1e9;
+  [[x+w/2, z+0.1], [x+w/2, z+d-0.1], [x+0.1, z+d/2], [x+w-0.1, z+d/2]].forEach((p, k) => { const dd = distToStreet(p[0], p[1]); if(dd < bd){ bd = dd; bi = k; } });
+  return bd < 6 ? bi : null;
+}
 const visitabile = casa => VISITABILI.find(b => b.casa === casa);
 for(const casa of HOUSES){
   const [x,z,w,d,grand] = casa;
@@ -697,7 +704,13 @@ for(const casa of HOUSES){
     costruisci(visitabile(casa), block, HOUSES_ROOF, tone, rnd() > 0.45 ? PAL.roof : PAL.roof2);
     continue;
   }
-  for(let f=0; f<floors; f++){
+  // sulla strada: la porta e le botteghe, scavate nel muro del pianterreno
+  const lato = latoStrada(casa);
+  if(lato !== null){
+    casa.fronte = fronte(casa, lato);
+    pianterreno(casa, casa.fronte, t, block, tone, PAL.stone);
+  }
+  for(let f=lato === null ? 0 : 1; f<floors; f++){
     const y = f;
     block(cx, y, z+t/2,     w, 1, t, tone);
     block(cx, y, z+d-t/2,   w, 1, t, tone);
@@ -991,22 +1004,14 @@ function sulLato(x, z, w, d, bi){
     if(orizz) block(c, y, o, lungo, h, prof, col, geo); else block(o, y, c, prof, h, lungo, col, geo);
   }};
 }
-function facciata(x, z, w, d, bi, piani){
+function facciata(x, z, w, d, fr, piani){
+  const bi = fr.porta.bi;
   const f = sulLato(x, z, w, d, bi), L = f.L, mezzo = L / 2;
-  // botteghe: aperture di 2,4 × 2,8 m con il bancone alto 95 cm e il piano di
-  // marmo, ai lati della porta, se la facciata è lunga almeno 13 m [ipotesi]
-  const aperture = [[mezzo - 0.25, mezzo + 0.25]];        // la porta, già disegnata
-  if(L >= 3.2 && sorte(x, z, 1) < 0.6){
-    for(const k of L >= 5 ? [1, 2] : [1]) for(const verso of [-1, 1]){
-      const a = mezzo + verso * k * 0.85;
-      if(a - 0.3 < 0.25 || a + 0.3 > L - 0.25) continue;
-      aperture.push([a - 0.3, a + 0.3]);
-      f.pezzo(a, 0, 0.7, 0.6, 0.3, -0.1, VANO);
-      f.pezzo(a, 0.7, 0.05, 0.68, 0.33, -0.1, PAL.stone);   // architrave
-      f.pezzo(a, 0, 0.24, 0.5, 0.1, 0.03, BANCONE);
-      f.pezzo(a, 0.24, 0.02, 0.52, 0.12, 0.03, MARMO);
-      BOTTEGHE.push(bi < 2 ? [x + a, bi === 0 ? z : z + d, bi] : [bi === 2 ? x : x + w, z + a, bi]);
-    }
+  // la porta e le botteghe sono già scavate nel muro (scene/tabernae.js)
+  const aperture = [[mezzo - 0.25, mezzo + 0.25]];
+  for(const b of fr.botteghe){
+    aperture.push([b.a - 0.3, b.a + 0.3]);
+    if(!b.chiusa) BOTTEGHE.push([b.o[0], b.o[1], bi]);
   }
   // zoccolo dipinto alto un metro, fra un'apertura e l'altra [ipotesi]
   aperture.sort((p, q) => p[0] - q[0]);
@@ -1060,21 +1065,10 @@ for(const casa of HOUSES){
   if(visitabile(casa)) continue;
   const [x,z,w,d,grand] = casa;
   const cx = x+w/2, cz = z+d/2;
-  const sides = [
-    { p:[cx, z+0.1],     s:[1.0,0.22] },
-    { p:[cx, z+d-0.1],   s:[1.0,0.22] },
-    { p:[x+0.1, cz],     s:[0.22,1.0] },
-    { p:[x+w-0.1, cz],   s:[0.22,1.0] }
-  ];
-  let bi = 0, bd = 1e9;
-  sides.forEach((sd,k) => { const dd = distToStreet(sd.p[0], sd.p[1]); if(dd < bd){ bd = dd; bi = k; } });
-  if(bd < 6){
-    const sd = sides[bi];
-    // la porta: 2 m per 3, con l'architrave [ipotesi; erano 5,4 × 3,5 m]
-    block(sd.p[0], 0, sd.p[1], sd.s[0]*0.5, 0.75, sd.s[1]*1.35, 0x3a342c);
-    block(sd.p[0], 0.75, sd.p[1], sd.s[0]*0.62, 0.06, sd.s[1]*1.6, PAL.stone);
+  if(casa.fronte){
+    facciata(x, z, w, d, casa.fronte, casa[5] || 1);
+    banconi(casa.fronte, block, BANCONE, MARMO);
   }
-  if(bd < 6) facciata(x, z, w, d, bi, casa[5] || 1);
   if(grand) cortili(x, z, w, d);
   if(grand && rnd() > 0.45){             // cipresso nel peristilio
     const tx = cx + (rnd()-0.5)*1.6, tz = cz + (rnd()-0.5)*1.6;
@@ -1156,11 +1150,13 @@ const MERCATO = [];                      // [x, z, lato]: lato −1 a ovest, +1 
 for(const [x, lato] of [[-113.15, -1], [-102.85, 1]])
   for(let i = 0; i < 13; i++) MERCATO.push([x, -15.6 + i * 2.6, lato]);
 const mercatoGroup = new Group(); scene.add(mercatoGroup);
+// i bottegai: otto figure che stanno nelle botteghe più vicine (scene/tabernae.js)
+const BOTTEGAI = Array.from({ length:8 }, () => ({ x:null, z:0, verso:[0, 1] }));
 const PERCORSO_FORO = { a:[-108, -17.5], b:[-108, 17.5], w:9.0, mw:0.2, hh:0 };
 const inhabitants = createInhabitants({ streets:[...STREETS, PERCORSO_FORO], siti:{
   0: [...FONTANE, ...BOTTEGHE.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.5 })),
       ...MERCATO.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.4 }))]
-}, fermi:{ 0:ASCOLTANO }});
+}, fermi:{ 0:[...ASCOLTANO, ...BOTTEGAI] }});
 scene.add(inhabitants.group);
 /* Dentro le tre case misurate: percorsi brevi negli spazi grandi (atri,
    peristili, giardini), ricavati dalla pianta con stanze.js. In ogni spazio
@@ -1265,6 +1261,8 @@ cityGroup.add(ALBERI.mesh);
 shadowCasters.push(ALBERI.mesh);
 allMaterials.push(ALBERI.material);
 const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane])];
+const TABERNAE = creaTabernae(HOUSES.filter(c => c.fronte).map(c => c.fronte), [clipPlane], BOTTEGAI);
+cityGroup.add(TABERNAE.gruppo);
 for(const b of INTERNI_VISITABILI){
   cityGroup.add(...b.gruppi);
   shadowCasters.push(...b.sala.ombre);
@@ -1674,7 +1672,10 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
     ({ x0:c.x0 + a/4, z0:c.z0 + b/4, x1:c.x0 + e/4, z1:c.z0 + f/4 }));
   MURI_INTERNI.push({ x0:c.x0, z0:c.z0, x1:c.x0 + c.w, z1:c.z0 + c.d, rects });
 }
-MURI_INTERNI.push(...VISITABILI.map(collisioni), collisioniPodio());   // muri e arredi, con la stessa regola
+MURI_INTERNI.push(...VISITABILI.map(collisioni), collisioniPodio());
+// le botteghe a parte: il punto d'ingresso nella città si cerca come se fossero
+// chiuse, se no si comincerebbe la visita dentro o addosso a una bottega
+const MURI_TUTTI = [...MURI_INTERNI, ...HOUSES.map(c => c.fronte && collisioniTabernae(c, c.fronte, HOUSES)).filter(Boolean)];   // muri e arredi, con la stessa regola
 // monumenti solidi (escluse le piazze percorribili: Foro, Foro Triangolare, Palestra)
 [[-131,16,26,20],[-148,26,20,16],[-107,42,30,14],[-80,40,28,26],
  [-74,54,26,14],[-64,36,16,14],[-55,-3,15,13],[-96,-24,18,14],
@@ -1689,8 +1690,8 @@ for(let i=0;i<WALLS.length;i++){
     markRect(x-1.4, z-1.4, 2.8, 2.8);
   }
 }
-function isSolid(x,z){
-  for(const c of MURI_INTERNI)
+function isSolid(x,z,muri = MURI_TUTTI){
+  for(const c of muri)
     if(x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1)
       return c.rects.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
   const i = Math.floor((x-GX0)/CELLA), j = Math.floor((z-GZ0)/CELLA);
@@ -1887,6 +1888,7 @@ function applyEpoch(i, silent){
   birds.visible = (i === 0 || i === 4 || i === 7);
   mercatoGroup.visible = i === 0;
   for(const b of INTERNI_VISITABILI) b.sala.epoca(i);
+  TABERNAE.epoca(i);
   inhabitants.setEpoch(i);
   interni.setEpoch(i);
   applyLight();
@@ -2440,10 +2442,10 @@ function findSpawn(x0, z0){
     for(let a=0; a<24; a++){
       const th = a/24 * Math.PI*2;
       const x = x0 + Math.cos(th)*r, z = z0 + Math.sin(th)*r;
-      if(blockedAt(x, z)) continue;
+      if(blockedAt(x, z, MURI_INTERNI)) continue;
       let clear = true;                       // serve anche un po' di respiro attorno
       for(const [ox,oz] of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]])
-        if(isSolid(x+ox, z+oz)) { clear = false; break; }
+        if(isSolid(x+ox, z+oz, MURI_INTERNI)) { clear = false; break; }
       if(clear) return [x, z];
     }
   }
@@ -2451,8 +2453,8 @@ function findSpawn(x0, z0){
 }
 // null fuori dalle tre case con gli interni; altrimenti se il cerchio del
 // corpo tocca un muro
-function bloccatoInterno(x, z){
-  for(const c of MURI_INTERNI)
+function bloccatoInterno(x, z, muri = MURI_TUTTI){
+  for(const c of muri)
     if(x > c.x0 - 0.25 && x < c.x1 + 0.25 && z > c.z0 - 0.25 && z < c.z1 + 0.25)
       return c.rects.some(r => {
         const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1);
@@ -2460,11 +2462,11 @@ function bloccatoInterno(x, z){
       });
   return null;
 }
-function blockedAt(x, z){
-  const bi = bloccatoInterno(x, z);
+function blockedAt(x, z, muri = MURI_TUTTI){
+  const bi = bloccatoInterno(x, z, muri);
   if(bi !== null) return bi;
   for(const [ox,oz] of [[RADIUS,0],[-RADIUS,0],[0,RADIUS],[0,-RADIUS]])
-    if(isSolid(x+ox, z+oz)) return true;
+    if(isSolid(x+ox, z+oz, muri)) return true;
   return false;
 }
 const spawn = findSpawn(-64, 14);
@@ -3404,6 +3406,7 @@ function passo(){
   stepParticles(dt, t);
   // sui marciapiedi prima del 79, sul deposito dopo: a scala vera chi lavora
   // ai recuperi sparirebbe sotto la cenere
+  TABERNAE.update(camera.position);
   inhabitants.update(t, dt, depositCurrent);
   interni.update(t, dt, depositCurrent);
   for(const b of INTERNI_VISITABILI){
@@ -3801,6 +3804,7 @@ if(new URLSearchParams(location.search).has('debug')){
       return r;
     },
     botteghe: () => BOTTEGHE.slice(),
+    tabernae: () => ({ ...TABERNAE.stato(), elenco:TABERNAE.aperte }),
     // la città come elenco di blocchi [x, y, z, l, h, p] (centro e misure,
     // in unità), per cuocere la luce in Blender (strumenti/blender/luce_cotta.py)
     geometria: () => ({

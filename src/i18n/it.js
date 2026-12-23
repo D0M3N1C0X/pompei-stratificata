@@ -397,6 +397,12 @@ export default {
       "body": "<p>Un magistrato in toga parla da un podio, e chi passa si ferma ad ascoltare. Il foro era il centro della vita pubblica di Pompei: sul lato ovest c’era una <b>tribuna per gli oratori</b>.</p>\n    <ul><li><b>Chi governava.</b> Nelle colonie i magistrati più alti erano due, i <b>duoviri</b>, eletti in coppia perché l’uno controllasse l’altro. I manifesti dipinti sui muri di Pompei chiedono il voto per loro e per gli edili.</li><li><b>La toga</b> era un telo di lana quasi semicircolare, lungo da 3,7 a 6 metri, avvolto sopra la tunica. Ci voleva pratica per tenerne in ordine le pieghe.</li><li><b>Il bordo di porpora</b> distingueva la <em class=\"lat\">toga praetexta</em>, l’abito dei magistrati in carica.</li><li><b>I <em class=\"lat\">calcei</em></b>, scarpe chiuse di cuoio, andavano con la toga.</li></ul>\n    <p class=\"warn\">Il magistrato non è una persona nota, e che cosa stia dicendo non lo sappiamo: per questo si sente solo un brusio, sintetico. Forma, misure e punto esatto del podio sono ipotesi.</p>",
       "src": "it.wikipedia.org, «Foro di Pompei» e «Duoviri» · en.wikipedia.org, «Toga» e «Calceus»"
     },
+    "tabernae": {
+      "label": "Le botteghe lungo la strada",
+      "sub": "Le <em class=\"lat\">tabernae</em>",
+      "body": "<p>Nel mondo romano una <b><em class=\"lat\">taberna</em></b> era una stanza sola, aperta sulla strada con una porta larga. Spesso stava nella facciata di una casa, ai lati dell’ingresso. A Pompei ne restano molte: qui si può entrare in quelle aperte.</p>\n    <ul><li><b>Che cosa si vendeva.</b> Cibi cotti, vino, pane e molte altre merci; in alcune si lavorava anche.</li><li><b>Il mezzanino</b> di legno, con la scala interna, serviva da magazzino. A volte ci abitava il bottegaio.</li><li><b>Chi ci lavorava.</b> I <em class=\"lat\">tabernarii</em> spesso erano liberti, che gestivano la bottega per il proprietario della casa.</li></ul>\n    <p class=\"warn\">Queste botteghe sono ipotesi: posto, misure, merci e bottegai non vengono da uno scavo. Quelle con un nome, come il panificio di Popidio Prisco o la lavanderia di Stefano, sono invece botteghe vere.</p>",
+      "src": "it.wikipedia.org, «Taberna» · en.wikipedia.org, «Taberna»"
+    },
     "scritte-palestra": {
       "label": "Le scritte della Palestra Grande",
       "sub": "II.7, sulle colonne del portico",

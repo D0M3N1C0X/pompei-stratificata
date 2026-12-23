@@ -394,6 +394,12 @@
       "body": "<p>Ein Magistrat in der Toga spricht von einem Podium, und wer vorbeikommt, bleibt stehen und hört zu. Das Forum war das Zentrum des öffentlichen Lebens in Pompeji: An der Westseite stand eine <b>Rednertribüne</b>.</p>\n    <ul><li><b>Wer regierte.</b> In den Kolonien waren die beiden höchsten Magistrate die <b>Duoviri</b>, als Paar gewählt, damit einer den anderen kontrollierte. Die auf Pompejis Mauern gemalten Aufrufe bitten um Stimmen für sie und für die Ädilen.</li><li><b>Die Toga</b> war ein fast halbkreisförmiges Wolltuch, 3,7 bis 6 Meter lang, über der Tunika drapiert. Ihre Falten in Ordnung zu halten, brauchte Übung.</li><li><b>Der Purpursaum</b> kennzeichnete die <em class=\"lat\">toga praetexta</em>, die Kleidung der amtierenden Magistrate.</li><li><b>Die <em class=\"lat\">calcei</em></b>, geschlossene Lederschuhe, gehörten zur Toga.</li></ul>\n    <p class=\"warn\">Der Magistrat ist keine bekannte Person, und was er sagt, wissen wir nicht: Deshalb hört man nur ein synthetisches Gemurmel. Form, Maße und genaue Lage des Podiums sind Hypothesen.</p>",
       "src": "it.wikipedia.org, „Foro di Pompei“ und „Duoviri“ · en.wikipedia.org, „Toga“ und „Calceus“"
     },
+    "tabernae": {
+      "label": "Die Läden an der Straße",
+      "sub": "Die <em class=\"lat\">tabernae</em>",
+      "body": "<p>In der römischen Welt war eine <b><em class=\"lat\">taberna</em></b> ein einzelner Raum, der sich mit einer breiten Tür zur Straße öffnete. Oft lag sie in der Fassade eines Hauses, neben dem Eingang. In Pompeji sind viele erhalten: Hier kann man die offenen betreten.</p>\n    <ul><li><b>Was verkauft wurde.</b> Gekochte Speisen, Wein, Brot und viele andere Waren; in manchen wurde auch gearbeitet.</li><li><b>Das hölzerne Zwischengeschoss</b> mit der Innentreppe diente als Lager. Manchmal wohnte der Ladenbetreiber dort.</li><li><b>Wer dort arbeitete.</b> Die <em class=\"lat\">tabernarii</em> waren oft Freigelassene, die den Laden für den Hausbesitzer führten.</li></ul>\n    <p class=\"warn\">Diese Läden sind Hypothesen: Lage, Maße, Waren und Verkäufer stammen aus keiner Grabung. Die mit einem Namen, etwa die Bäckerei des Popidius Priscus oder die Wäscherei des Stephanus, sind echte Läden.</p>",
+      "src": "it.wikipedia.org, „Taberna“ · en.wikipedia.org, „Taberna“"
+    },
     "scritte-palestra": {
       "label": "Die Inschriften der Großen Palästra",
       "sub": "II.7, an den Säulen der Portikus",
