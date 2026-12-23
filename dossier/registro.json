@@ -125,6 +125,25 @@
       }
     },
     {
+      "id": "tetti",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "I tetti delle case",
+        "en": "The roofs of the houses"
+      },
+      "testo": {
+        "it": "I tetti delle case del generatore hanno falde inclinate di tegole e coppi, una verso la strada e una verso il cortile; le case strette un tetto a padiglione. <strong>Ipotesi</strong>: la forma, la pendenza (22°), la sporgenza (60 cm) e le misure delle tegole; nessuno di questi tetti viene da un rilievo. <strong>Disegno</strong>: i coppi in rilievo compaiono sulle case entro 44 m da chi cammina, più lontano sono una texture.",
+        "en": "The roofs of the generated houses have pitched slopes of flat and curved tiles, one towards the street and one towards the courtyard; narrow houses have a hipped roof. <strong>Hypothesis</strong>: the shape, the pitch (22°), the overhang (60 cm) and the tile sizes; none of these roofs comes from a survey. <strong>Drawing</strong>: the raised tiles appear on houses within 44 m of the walker; further away they are a texture."
+      },
+      "codice": {
+        "src/scene/tetti.js": {
+          "ipotesi": 1,
+          "disegno": 1
+        }
+      }
+    },
+    {
       "id": "protagonisti",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",
