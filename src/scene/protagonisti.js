@@ -79,9 +79,12 @@ export function volgi({ osso, parte, avanti }, punto, quanto){
  * @param {number} o.verso rotazione attorno alla verticale
  * @param {number} o.scala unità della scena per metro
  * @param {import('three').Plane[]} [o.clip] i piani di taglio della sezione
+ * @param {() => number} [o.orologio] i secondi di una scena a più persone, perché i gesti restino insieme anche se si caricano in momenti diversi
+ * @param {number} [o.sguardo] quanto si volta verso chi arriva: 1 tutto, 0 niente
+ * @param {number} [o.chiaro] in una stanza chiusa, la luce che rimbalza dalle pareti: qui non si calcola, si aggiunge al colore [disegno]
  * @param {(t:number, fase:number) => number} [o.bocca] per chi parla: quanto la apre (la seconda forma del modello)
  */
-export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca }){
+export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca, orologio, sguardo = 1, chiaro = 0 }){
   const gruppo = new Group();
   gruppo.position.set(...posto); gruppo.rotation.y = verso; gruppo.scale.setScalar(scala);
   gruppo.visible = false;
@@ -98,6 +101,7 @@ export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca })
         const m = o.material;
         // capelli e ciglia: ritaglio invece di trasparenza, niente ordine da indovinare
         if(m.transparent){ m.transparent = false; m.depthWrite = true; m.alphaTest = m.name.startsWith('ciglia') ? 0.3 : 0.45; }
+        if(chiaro){ m.emissive.copy(m.color); m.emissiveMap = m.map; m.emissiveIntensity = chiaro; }
         m.clippingPlanes = clip; m.clipShadows = true;
         o.castShadow = o.receiveShadow = true;
         o.frustumCulled = false;           // è già spento quando si è lontani
@@ -131,7 +135,8 @@ export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca })
       // il mixer non riscrive un osso che nel gesto sta fermo: prima si rimette
       // com'era, se no la rotazione dello sguardo si sommerebbe a ogni fotogramma
       for(const o of ossa) o.osso.quaternion.copy(o.gesto);
-      mixer.update(dt); tempo += dt;
+      if(orologio) mixer.setTime(orologio()); else mixer.update(dt);
+      tempo += dt;
       for(const o of ossa) o.gesto.copy(o.osso.quaternion);
       for(const f of palpebre){
         f[0] = battito(tempo, seme);
@@ -142,7 +147,7 @@ export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca })
       vicinoDa = ceLui ? vicinoDa + dt : 0;
       const meta = ceLui ? attenzione(vicinoDa) : 0;
       quanto += (meta - quanto) * Math.min(1, dt * 5);
-      if(quanto > 0.01){ punto.set(x, y, z); for(const o of ossa) volgi(o, punto, quanto); }
+      if(quanto > 0.01){ punto.set(x, y, z); for(const o of ossa) volgi(o, punto, quanto * sguardo); }
     }
   };
 }

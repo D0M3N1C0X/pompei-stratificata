@@ -42,6 +42,8 @@ export const PLACES = [
   { id:"officina", x:6.57, z:15.3, y:3, from:0, to:7 },
   // il magistrato in toga che parla nel foro (scene/oratore.js)
   { id:"oratore", x:-109.9, z:2.9, y:3, from:0, to:7 },
+  // la matrona e l'ancella nel gineceo dei Vettii (scene/gineceo.js)
+  { id:"gineceo", x:-55.95, z:-63.55, y:2.4, from:0, to:7 },
   // davanti a un gruppo di manifesti elettorali (scene/intonaci.js)
   { id:"manifesti", x:-48.7, z:14.6, y:3, from:0, to:7 },
   // una bottega di alimentari qualunque, per spiegare le tabernae (scene/tabernae.js)

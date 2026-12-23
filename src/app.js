@@ -61,6 +61,7 @@ import { carriFermi, collisioniCarri, controMuro, creaArredi } from './scene/arr
 import { creaParticelle } from './scene/particelle.js';
 import { creaTetti, scatole } from './scene/tetti.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
+import { collisioniGineceo, creaGineceo } from './scene/gineceo.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { caricatoreGLTF } from './scene/caricatore.js';
 import piscinaUrl from './assets/modelli/palestra-piscina.glb?url';
@@ -1261,7 +1262,7 @@ allMaterials.push(ALBERI.material);
 const CARRI = carriFermi(STREETS, CROSSINGS.map(q => q.c), (x, z) => inPoly(x, z, WALLS));
 const ARREDI = creaArredi([...controMuro(HOUSES), ...CARRI, ...FONTANE.map(f => ({ tipo:'fontana', x:f.x, z:f.z, y:0, giro:0 }))], [clipPlane]);
 scene.add(ARREDI.gruppo); shadowCasters.push(...ARREDI.ombre); allMaterials.push(ARREDI.materiale);
-const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane])];
+const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane]), creaGineceo(CASE_INTERNE.vettii, [clipPlane])];
 const TABERNAE = creaTabernae(HOUSES.filter(c => c.fronte).map(c => c.fronte), [clipPlane], BOTTEGAI);
 cityGroup.add(TABERNAE.gruppo);
 for(const b of INTERNI_VISITABILI){
@@ -1536,6 +1537,7 @@ const MURI_INTERNI = [];
 for(const [k, c] of Object.entries(CASE_INTERNE)){
   const rects = INTERNI_P.case[k].muri.map(([a, b, e, f]) =>
     ({ x0:c.x0 + a/4, z0:c.z0 + b/4, x1:c.x0 + e/4, z1:c.z0 + f/4 }));
+  if(k === 'vettii') rects.push(...collisioniGineceo(c));
   MURI_INTERNI.push({ x0:c.x0, z0:c.z0, x1:c.x0 + c.w, z1:c.z0 + c.d, rects });
 }
 MURI_INTERNI.push(...VISITABILI.map(collisioni), collisioniPodio());

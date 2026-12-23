@@ -106,6 +106,27 @@
       }
     },
     {
+      "id": "gineceo",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "La matrona e l'ancella nella Casa dei Vettii (VI.15.1)",
+        "en": "The matron and her handmaid in the House of the Vettii (VI.15.1)"
+      },
+      "testo": {
+        "it": "Dalle fonti: il quartiere attorno al giardino porticato S, identificato per tradizione come gineceo, il cubicolo U con lo zoccolo bianco e giallo e il fondo bianco a sottili linee rosse, uno specchio fra gli oggetti trovati al piano di sopra (voce «Casa dei Vettii», it.wikipedia.org; le opere citate lì non sono state lette); le <em>ornatrices</em>, gli spilloni e le acconciature alte dell'età flavia (voce «Roman hairstyles», en.wikipedia.org). La stanza è quella della pianta di Mau, 4 × 2,6 m. <strong>Ipotesi</strong>: che U sia la minore delle due stanze a levante del giardino; che la scena si svolgesse qui; il numero e le misure degli scomparti dipinti, senza gli amorini; lo sgabello, il tavolino, la cassa, il candelabro e gli oggetti da toeletta. Le due donne sono figure di Blender con la stoffa simulata (<code>strumenti/blender/protagonisti.py</code>; corpo e pelle MakeHuman, CC0): volti, corporature, vesti, colori e acconciature sono ipotesi. La signora non porta la stola, che allora era delle donne dell'élite. <strong>Regia</strong>: i gesti. La luce che rimbalza dalle pareti è aggiunta al colore delle figure, non calcolata: disegno.",
+        "en": "From the sources: the quarter around the porticoed garden S, identified by tradition as a gynaeceum, the cubiculum U with its white and yellow dado and white ground with thin red lines, a mirror among the objects found on the upper floor (entry “Casa dei Vettii”, it.wikipedia.org; the works cited there have not been read); the <em>ornatrices</em>, the hairpins and the tall hairstyles of the Flavian age (entry “Roman hairstyles”, en.wikipedia.org). The room is the one on Mau's plan, 4 × 2.6 m. <strong>Hypothesis</strong>: that U is the smaller of the two rooms east of the garden; that the scene took place here; the number and size of the painted panels, without the cupids; the stool, the small table, the chest, the lampstand and the toilet articles. The two women are Blender figures with simulated cloth (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body and skin, CC0): faces, builds, clothes, colours and hairstyles are hypotheses. The lady does not wear the stola, which by then belonged to women of the elite. <strong>Staging</strong>: the gestures. The light bouncing off the walls is added to the colour of the figures, not calculated: design."
+      },
+      "codice": {
+        "src/scene/gineceo.js": {
+          "ipotesi": 1
+        },
+        "src/scene/protagonisti.js": {
+          "disegno": 1
+        }
+      }
+    },
+    {
       "id": "tabernae",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",
