@@ -381,13 +381,16 @@
       },
       "codice": {
         "src/app.js": {
-          "disegno": 3
+          "disegno": 2
         },
         "src/data/eruzione.js": {
           "disegno": 2
         },
         "src/ercolano.js": {
           "disegno": 2
+        },
+        "src/scene/particelle.js": {
+          "disegno": 1
         }
       }
     },

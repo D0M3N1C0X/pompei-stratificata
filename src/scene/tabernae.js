@@ -17,7 +17,7 @@
    Metri, nella griglia della bottega: x lungo la facciata, dal centro
    dell'apertura; z verso l'interno, dal filo della strada.
    ===================================================================== */
-import { ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, MeshStandardMaterial, Object3D, SphereGeometry } from 'three';
+import { BatchedMesh, ConeGeometry, CylinderGeometry, DoubleSide, Group, MeshStandardMaterial, Object3D, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { caso, pezzo, scatola, tornio } from './pezzi.js';
 
@@ -257,35 +257,35 @@ export function creaTabernae(fronti, clip, bottegai = []){
   const gruppo = new Group(); gruppo.name = 'botteghe';
   const mat = new MeshStandardMaterial({ vertexColors:true, roughness:0.9, metalness:0, side:DoubleSide, clippingPlanes:clip, clipShadows:true });
   const D = new Object3D(); D.scale.setScalar(M);
-  const posa = (mesh, i, b) => { D.position.set(b.o[0], 0, b.o[1]); D.rotation.y = GIRO[b.bi]; D.updateMatrix(); mesh.setMatrixAt(i, D.matrix); };
-  const fisse = [];
   const porte = fronti.map(f => f.porta), tutte = fronti.flatMap(f => f.botteghe), aperte = tutte.filter(b => !b.chiusa);
-  for(const [geo, lista] of [[battenti(false), porte.filter(p => !p.socchiusa)], [battenti(true), porte.filter(p => p.socchiusa)], [assi(), tutte.filter(b => b.chiusa)]]){
-    if(!lista.length) continue;
-    const m = new InstancedMesh(geo, mat, lista.length); m.count = 0;
-    m.receiveShadow = true; m.frustumCulled = false; gruppo.add(m); fisse.push({ m, lista });   // a filo del muro: non fanno ombra
-  }
-  const mesh = new Map(), attive = new Set(), posti = bottegai.map(() => null);
+  // una BatchedMesh per tutto: legno e merci diversi in una sola chiamata di
+  // disegno. Le merci di un tipo si costruiscono la prima volta che servono.
+  const mesh = new BatchedMesh(porte.length + tutte.length + aperte.length, 1, 0, mat), modelli = new Map(); let vertici = 0;
+  mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.sortObjects = false; gruppo.add(mesh);   // a filo del muro: non fanno ombra
+  const modello = (c, crea) => {
+    if(!modelli.has(c)){
+      const g = crea(); vertici += g.attributes.position.count; mesh.setGeometrySize(vertici, 0);
+      modelli.set(c, mesh.addGeometry(g)); g.dispose();
+    }
+    return modelli.get(c);
+  };
+  const posa = (c, crea, b) => {
+    const n = mesh.addInstance(modello(c, crea));
+    D.position.set(b.o[0], 0, b.o[1]); D.rotation.y = GIRO[b.bi]; D.updateMatrix(); mesh.setMatrixAt(n, D.matrix); mesh.setVisibleAt(n, false);
+    return n;
+  };
+  const mostra = (n, si) => { if(mesh.getVisibleAt(n) !== si) mesh.setVisibleAt(n, si); };
+  const fisse = [...porte.map(b => ({ b, n:b.socchiusa ? posa('socchiusa', () => battenti(true), b) : posa('porta', () => battenti(false), b) })),
+    ...tutte.filter(b => b.chiusa).map(b => ({ b, n:posa('assi', assi, b) }))];
+  const merci = new Map();                                     // bottega → la sua istanza
+  const attive = new Set(), posti = bottegai.map(() => null);
   let ux = Infinity, uz = Infinity, cera = false;
   function aggiorna(x, z){
-    for(const { m, lista } of fisse){                         // le porte più lontane non si distinguono dal vano
-      let n = 0;
-      for(const b of lista) if(Math.hypot(b.o[0] - x, b.o[1] - z) < VISTA.porte) posa(m, n++, b);
-      m.count = n; m.instanceMatrix.needsUpdate = true;
-    }
+    for(const { b, n } of fisse) mostra(n, Math.hypot(b.o[0] - x, b.o[1] - z) < VISTA.porte);   // le più lontane non si distinguono dal vano
     const ora = scegli(aperte, attive, x, z);
     attive.clear(); for(const b of ora) attive.add(b);
-    const per = new Map();
-    for(const b of ora){ const c = b.tipo + b.variante; if(!per.has(c)) per.set(c, []); per.get(c).push(b); }
-    for(const m of mesh.values()) m.count = 0;
-    for(const [c, lista] of per){
-      let m = mesh.get(c);
-      if(!m){                                                 // si costruisce la prima volta che serve
-        m = new InstancedMesh(arredo(lista[0].tipo, lista[0].variante), mat, VISTA.merci);
-        m.receiveShadow = true; m.frustumCulled = false; mesh.set(c, m); gruppo.add(m);
-      }
-      lista.forEach((b, i) => posa(m, i, b)); m.count = lista.length; m.instanceMatrix.needsUpdate = true;
-    }
+    for(const b of ora) if(!merci.has(b)) merci.set(b, posa(b.tipo + b.variante, () => arredo(b.tipo, b.variante), b));
+    for(const [b, n] of merci) mostra(n, attive.has(b));
     // i bottegai: chi ha già il suo banco ci resta
     posti.forEach((b, i) => { if(b && !attive.has(b)) posti[i] = null; });
     const liberi = ora.filter(b => !posti.includes(b));
@@ -306,6 +306,6 @@ export function creaTabernae(fronti, clip, bottegai = []){
       if(cera && Math.hypot(p.x - ux, p.z - uz) < 0.75) return;
       cera = true; ux = p.x; uz = p.z; aggiorna(ux, uz);
     },
-    stato: () => ({ porte:porte.length, aperte:aperte.length, chiuse:tutte.length - aperte.length, arredate:attive.size, tipi:mesh.size, bottegai:posti.filter(Boolean).length })
+    stato: () => ({ porte:porte.length, aperte:aperte.length, chiuse:tutte.length - aperte.length, arredate:attive.size, tipi:new Set([...attive].map(b => b.tipo + b.variante)).size, bottegai:posti.filter(Boolean).length })
   };
 }
