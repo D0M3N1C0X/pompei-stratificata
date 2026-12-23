@@ -1560,24 +1560,19 @@ for(let i=0;i<smoke.count;i++){
 smoke.points.visible = false;
 
 // uccelli: pochi, ma tolgono l'immobilità
-const birds = new Group(); scene.add(birds);
-{
-  const bg = new ConeGeometry(0.5, 1.5, 3);
-  const bm = new MeshBasicMaterial({ color:0x3d4440 });
-  for(let i=0;i<12;i++){
-    const b = new Mesh(bg, bm);
-    b.userData = { r:26 + Math.random()*70, a:Math.random()*7,
-                   sp:0.13 + Math.random()*0.2, y:16 + Math.random()*22,
-                   cx:(Math.random()-0.5)*180, cz:(Math.random()-0.5)*120 };
-    b.rotation.z = Math.PI/2;
-    birds.add(b);
-  }
-}
+const NUMERO_UCCELLI = 12, UCCELLI = [];
+const birds = new InstancedMesh(
+  new ConeGeometry(0.5, 1.5, 3).rotateZ(Math.PI/2), new MeshBasicMaterial({ color:0x3d4440 }), NUMERO_UCCELLI);
+birds.frustumCulled = false; scene.add(birds);
+for(let i=0;i<NUMERO_UCCELLI;i++)
+  UCCELLI.push({ r:26 + Math.random()*70, a:Math.random()*7,
+                 sp:0.13 + Math.random()*0.2, y:16 + Math.random()*22,
+                 cx:(Math.random()-0.5)*180, cz:(Math.random()-0.5)*120 });
 
 function setParticleDensity(k){
   dust.live  = Math.floor(dust.count * k);
   smoke.live = Math.floor(smoke.count * k);
-  birds.children.forEach((b,i) => { b.userData.hidden = i >= Math.ceil(12*k); });
+  birds.count = Math.ceil(NUMERO_UCCELLI*k);
   lapilli.live = Math.floor(lapilli.count * Math.max(0.35, k));
   lapilli.points.geometry.setDrawRange(0, lapilli.live);
   dust.points.geometry.setDrawRange(0, dust.live);
@@ -1634,15 +1629,15 @@ function stepParticles(dt, t){
     smoke.points.geometry.attributes.position.needsUpdate = true;
   }
   if(birds.visible){
-    birds.children.forEach(b => {
-      const u = b.userData;
-      if(u.hidden){ b.visible = false; return; }
-      b.visible = true;
+    for(let i=0;i<birds.count;i++){
+      const u = UCCELLI[i];
       u.a += dt*u.sp;
-      b.position.set(u.cx + Math.cos(u.a)*u.r, u.y + Math.sin(u.a*2.1)*1.6,
-                     u.cz + Math.sin(u.a)*u.r);
-      b.rotation.y = -u.a;
-    });
+      dummy.position.set(u.cx + Math.cos(u.a)*u.r, u.y + Math.sin(u.a*2.1)*1.6, u.cz + Math.sin(u.a)*u.r);
+      dummy.rotation.set(0, -u.a, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      birds.setMatrixAt(i, dummy.matrix);
+    }
+    dummy.rotation.set(0, 0, 0);
+    birds.instanceMatrix.needsUpdate = true;
   }
 }
 

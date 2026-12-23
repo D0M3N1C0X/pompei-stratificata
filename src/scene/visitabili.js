@@ -68,6 +68,8 @@ export function costruisci(b, block, tetti, tono, coppi){
   for(const rett of pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f) tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true });
 }
 
+const LONTANO = 30;                                 // unità: 120 m
+
 /** Dove non si passa, nel formato di MURI_INTERNI (app.js). */
 export function collisioni(b){
   const [x, z, w, d] = b.casa;
@@ -84,6 +86,8 @@ export function arreda(b, clip){
     id:b.id, sala, gruppi:[sala.gruppo, ...persone.map(p => p.gruppo)],
     /** @returns {number} se c'è stato un colpo di martello, quanto è vicino (0–1) */
     update(dt, t, p, vigilia){
+      // con il tetto sopra, l'interno si vede solo dalla porta: da lontano non si disegna
+      sala.gruppo.visible = !vigilia || Math.hypot(p.x - x, p.y, p.z - z) < LONTANO;
       for(const chi of persone) chi.update(dt, p.x, p.y, p.z, vigilia);
       const colpo = sala.update(t, persone[0].fase, persone[0].gruppo.visible), q = persone[0].gruppo.position;
       return colpo ? Math.max(0, 1 - Math.hypot(p.x - q.x, p.z - q.z) / 8) : 0;
