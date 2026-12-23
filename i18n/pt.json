@@ -388,6 +388,12 @@
       "body": "<p>Uma loja aberta para a rua, escavada em 1911-1912: conhecemo-la como a <b>oficina de Vero</b>.</p>\n    <ul><li><b>A groma.</b> Aqui se encontrou o instrumento com que os agrimensores traçavam linhas e ângulos retos: uma haste com uma cruz e quatro fios de prumo. Hoje está no Antiquarium de Boscoreale.</li><li><b>Ferreiro ou agrimensor?</b> Diz-se que a loja era de um ferreiro; a ficha do museu chama agrimensor a Vero.</li><li><b>A sala</b> tinha um rodapé alto com painéis, com faixas pretas e linhas vermelhas que seguiam a escada, e um chão de argamassa de telha com peças de mármore colorido.</li><li><b>Uma lucerna de bronze</b> com um sátiro vem desta loja.</li></ul>\n    <p class=\"warn\">O ferreiro é uma hipótese: rosto, roupa e gesto não vêm de nenhuma fonte. Também o são a forja, a bigorna, as ferramentas e as medidas. O som do martelo é sintético.</p>",
       "src": "pompeiiinpictures.com, I.6.3 · <em>Notizie degli Scavi</em> 1912, p. 141, e 1914, p. 154 · Antiquarium di Boscoreale (la groma)"
     },
+    "oratore": {
+      "label": "O magistrado que fala no fórum",
+      "sub": "Lado oeste da praça",
+      "body": "<p>Um magistrado de toga fala de um pódio, e quem passa para e escuta. O fórum era o centro da vida pública de Pompeia: no lado oeste havia uma <b>tribuna para os oradores</b>.</p>\n    <ul><li><b>Quem governava.</b> Nas colónias, os dois magistrados mais altos eram os <b>duúnviros</b>, eleitos aos pares para que um controlasse o outro. Os cartazes pintados nos muros de Pompeia pedem o voto para eles e para os edis.</li><li><b>A toga</b> era um pano de lã quase semicircular, com 3,7 a 6 metros de comprimento, enrolado sobre a túnica. Era precisa prática para manter as pregas em ordem.</li><li><b>A orla púrpura</b> distinguia a <em class=\"lat\">toga praetexta</em>, o traje dos magistrados em funções.</li><li><b>Os <em class=\"lat\">calcei</em></b>, sapatos fechados de couro, acompanhavam a toga.</li></ul>\n    <p class=\"warn\">O magistrado não é uma pessoa conhecida, e não sabemos o que está a dizer: por isso só se ouve um murmúrio, sintético. A forma, as medidas e o ponto exato do pódio são hipóteses.</p>",
+      "src": "it.wikipedia.org, «Foro di Pompei» e «Duoviri» · en.wikipedia.org, «Toga» e «Calceus»"
+    },
     "scritte-palestra": {
       "label": "As inscrições da Grande Palestra",
       "sub": "II.7, nas colunas do pórtico",

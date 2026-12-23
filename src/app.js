@@ -55,6 +55,7 @@ import { DOT, PBR, TEX, TEXMAP, SCALA_MONDO, mappaMondo } from './scene/textures
 import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
+import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { caricatoreGLTF } from './scene/caricatore.js';
 import piscinaUrl from './assets/modelli/palestra-piscina.glb?url';
@@ -1159,7 +1160,7 @@ const PERCORSO_FORO = { a:[-108, -17.5], b:[-108, 17.5], w:9.0, mw:0.2, hh:0 };
 const inhabitants = createInhabitants({ streets:[...STREETS, PERCORSO_FORO], siti:{
   0: [...FONTANE, ...BOTTEGHE.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.5 })),
       ...MERCATO.map(([x, z]) => ({ x, z, id:'bottega', raggio:0.4 }))]
-}});
+}, fermi:{ 0:ASCOLTANO }});
 scene.add(inhabitants.group);
 /* Dentro le tre case misurate: percorsi brevi negli spazi grandi (atri,
    peristili, giardini), ricavati dalla pianta con stanze.js. In ogni spazio
@@ -1263,7 +1264,7 @@ const ALBERI = creaCipressi(CIPRESSI, { clip:[clipPlane] });
 cityGroup.add(ALBERI.mesh);
 shadowCasters.push(ALBERI.mesh);
 allMaterials.push(ALBERI.material);
-const INTERNI_VISITABILI = VISITABILI.map(b => arreda(b, [clipPlane]));
+const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane])];
 for(const b of INTERNI_VISITABILI){
   cityGroup.add(...b.gruppi);
   shadowCasters.push(...b.sala.ombre);
@@ -1673,7 +1674,7 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
     ({ x0:c.x0 + a/4, z0:c.z0 + b/4, x1:c.x0 + e/4, z1:c.z0 + f/4 }));
   MURI_INTERNI.push({ x0:c.x0, z0:c.z0, x1:c.x0 + c.w, z1:c.z0 + c.d, rects });
 }
-MURI_INTERNI.push(...VISITABILI.map(collisioni));   // muri e arredi, con la stessa regola
+MURI_INTERNI.push(...VISITABILI.map(collisioni), collisioniPodio());   // muri e arredi, con la stessa regola
 // monumenti solidi (escluse le piazze percorribili: Foro, Foro Triangolare, Palestra)
 [[-131,16,26,20],[-148,26,20,16],[-107,42,30,14],[-80,40,28,26],
  [-74,54,26,14],[-64,36,16,14],[-55,-3,15,13],[-96,-24,18,14],
@@ -3408,6 +3409,7 @@ function passo(){
   for(const b of INTERNI_VISITABILI){
     const colpo = b.update(dt, t, camera.position, epoch === 0);
     if(colpo) AUDIO.martello(colpo);
+    if(b.folla) AUDIO.folla(epoch === 0 && !eru.on ? b.folla(camera.position) : 0);
   }
   PIOGGIA.accendi(piove && !eru.on ? 1 : 0);
   PIOGGIA.update(Math.min(0.1, dt), camera);

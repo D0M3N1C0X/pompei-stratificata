@@ -449,6 +449,24 @@ export const AUDIO = (function(){
     }
     burst(t, 0.05, 'bandpass', 900, 0.8, g0 * 1.4);
   }
+  /* il brusio di chi ascolta nel foro: rumore passato in quattro bande della
+     voce, ognuna con le sue sillabe a caso. Nessuna parola; sintesi [regia] */
+  let voci = null, prossima = 0;
+  function folla(quanto){
+    if(!ready || !on || (!voci && quanto <= 0)) return;
+    if(!voci) voci = [[310, 5], [480, 6], [720, 6], [1150, 5]].map(([f, q]) => {
+      const n = noiseSrc(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+      b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = 0;
+      n.connect(b); b.connect(g); g.connect(dry); g.connect(wet); n.start();
+      return { b, g, f };
+    });
+    if(now() < prossima) return;
+    prossima = now() + rnd(0.09, 0.20);
+    for(const v of voci){
+      v.g.gain.setTargetAtTime(0.16 * quanto * quanto * rnd(0.15, 1), now(), 0.05);
+      v.b.frequency.setTargetAtTime(v.f * rnd(0.86, 1.16), now(), 0.06);
+    }
+  }
   function setVicino(bottega, fontana, latoBottega = 0, latoFontana = 0){
     vicinoBottega = Math.max(0, Math.min(1, bottega || 0));
     vicinoFontana = Math.max(0, Math.min(1, fontana || 0));
@@ -558,7 +576,7 @@ export const AUDIO = (function(){
     else master.gain.setTargetAtTime(0.9, now(), 0.5);
   });
 
-  return { init, setEnabled, setEpoch, playFootstep, martello, setVicino, setPioggia, isOn: () => on, isReady: () => ready };
+  return { init, setEnabled, setEpoch, playFootstep, martello, folla, setVicino, setPioggia, isOn: () => on, isReady: () => ready };
 })();
 
 /* =====================================================================

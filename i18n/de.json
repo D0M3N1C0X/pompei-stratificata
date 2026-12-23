@@ -388,6 +388,12 @@
       "body": "<p>Ein zur Straße offener Laden, 1911-1912 ausgegraben: Wir kennen ihn als <b>Werkstatt des Verus</b>.</p>\n    <ul><li><b>Die Groma.</b> Hier fand man das Gerät, mit dem Landvermesser gerade Linien und rechte Winkel absteckten: ein Stab mit einem Kreuz und vier Loten. Heute ist es im Antiquarium von Boscoreale.</li><li><b>Schmied oder Landvermesser?</b> Der Laden gilt als der eines Schmieds; das Schild im Museum nennt Verus einen Landvermesser.</li><li><b>Der Raum</b> hatte einen hohen Sockel mit Feldern, schwarzen Bändern und roten Linien, die der Treppe folgten, und einen Boden aus Ziegelmörtel mit eingelegten bunten Marmorstücken.</li><li><b>Eine Bronzelampe</b> mit einem Satyr stammt aus diesem Laden.</li></ul>\n    <p class=\"warn\">Der Schmied ist eine Hypothese: Gesicht, Kleidung und Geste stammen aus keiner Quelle. Das gilt auch für Esse, Amboss, Werkzeuge und Maße. Der Klang des Hammers ist synthetisch.</p>",
       "src": "pompeiiinpictures.com, I.6.3 · <em>Notizie degli Scavi</em> 1912, p. 141, e 1914, p. 154 · Antiquarium di Boscoreale (la groma)"
     },
+    "oratore": {
+      "label": "Der Magistrat spricht auf dem Forum",
+      "sub": "Westseite des Platzes",
+      "body": "<p>Ein Magistrat in der Toga spricht von einem Podium, und wer vorbeikommt, bleibt stehen und hört zu. Das Forum war das Zentrum des öffentlichen Lebens in Pompeji: An der Westseite stand eine <b>Rednertribüne</b>.</p>\n    <ul><li><b>Wer regierte.</b> In den Kolonien waren die beiden höchsten Magistrate die <b>Duoviri</b>, als Paar gewählt, damit einer den anderen kontrollierte. Die auf Pompejis Mauern gemalten Aufrufe bitten um Stimmen für sie und für die Ädilen.</li><li><b>Die Toga</b> war ein fast halbkreisförmiges Wolltuch, 3,7 bis 6 Meter lang, über der Tunika drapiert. Ihre Falten in Ordnung zu halten, brauchte Übung.</li><li><b>Der Purpursaum</b> kennzeichnete die <em class=\"lat\">toga praetexta</em>, die Kleidung der amtierenden Magistrate.</li><li><b>Die <em class=\"lat\">calcei</em></b>, geschlossene Lederschuhe, gehörten zur Toga.</li></ul>\n    <p class=\"warn\">Der Magistrat ist keine bekannte Person, und was er sagt, wissen wir nicht: Deshalb hört man nur ein synthetisches Gemurmel. Form, Maße und genaue Lage des Podiums sind Hypothesen.</p>",
+      "src": "it.wikipedia.org, „Foro di Pompei“ und „Duoviri“ · en.wikipedia.org, „Toga“ und „Calceus“"
+    },
     "scritte-palestra": {
       "label": "Die Inschriften der Großen Palästra",
       "sub": "II.7, an den Säulen der Portikus",

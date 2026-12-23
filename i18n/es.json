@@ -388,6 +388,12 @@
       "body": "<p>Una tienda abierta a la calle, excavada en 1911-1912: la conocemos como el <b>taller de Vero</b>.</p>\n    <ul><li><b>La groma.</b> Aquí se halló el instrumento con el que los agrimensores trazaban líneas y ángulos rectos: un asta con una cruz y cuatro plomadas. Hoy está en el Antiquarium de Boscoreale.</li><li><b>¿Herrero o agrimensor?</b> Se dice que la tienda era de un herrero; la ficha del museo llama a Vero agrimensor.</li><li><b>La sala</b> tenía un zócalo alto con recuadros, con bandas negras y líneas rojas que seguían la escalera, y un suelo de mortero de teja con piezas de mármol de colores.</li><li><b>Una lucerna de bronce</b> con un sátiro procede de esta tienda.</li></ul>\n    <p class=\"warn\">El herrero es una hipótesis: rostro, ropa y gesto no vienen de ninguna fuente. También lo son la fragua, el yunque, las herramientas y las medidas. El sonido del martillo es sintético.</p>",
       "src": "pompeiiinpictures.com, I.6.3 · <em>Notizie degli Scavi</em> 1912, p. 141, e 1914, p. 154 · Antiquarium di Boscoreale (la groma)"
     },
+    "oratore": {
+      "label": "El magistrado que habla en el foro",
+      "sub": "Lado oeste de la plaza",
+      "body": "<p>Un magistrado con toga habla desde un podio, y quien pasa se detiene a escuchar. El foro era el centro de la vida pública de Pompeya: en el lado oeste había una <b>tribuna para los oradores</b>.</p>\n    <ul><li><b>Quién gobernaba.</b> En las colonias los dos magistrados más altos eran los <b>duoviros</b>, elegidos en pareja para que uno controlara al otro. Los carteles pintados en los muros de Pompeya piden el voto para ellos y para los ediles.</li><li><b>La toga</b> era una tela de lana casi semicircular, de 3,7 a 6 metros de largo, envuelta sobre la túnica. Hacía falta práctica para mantener sus pliegues en orden.</li><li><b>El borde púrpura</b> distinguía la <em class=\"lat\">toga praetexta</em>, el traje de los magistrados en ejercicio.</li><li><b>Los <em class=\"lat\">calcei</em></b>, zapatos cerrados de cuero, acompañaban a la toga.</li></ul>\n    <p class=\"warn\">El magistrado no es una persona conocida, y no sabemos qué está diciendo: por eso solo se oye un murmullo, sintético. La forma, las medidas y el punto exacto del podio son hipótesis.</p>",
+      "src": "it.wikipedia.org, «Foro di Pompei» y «Duoviri» · en.wikipedia.org, «Toga» y «Calceus»"
+    },
     "scritte-palestra": {
       "label": "Las inscripciones de la Gran Palestra",
       "sub": "II.7, en las columnas del pórtico",

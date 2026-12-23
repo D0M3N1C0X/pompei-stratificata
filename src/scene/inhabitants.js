@@ -277,6 +277,12 @@ function makeAgents(count, species, routes, random, flow, sites=[]){
   });
 }
 
+// { x, z, verso:[dx, dz] }: guarda in quella direzione e non si muove
+function personaFerma({ x, z, verso }, i){
+  return { fermo:{ x, z, verso }, scale:METRO*(0.93+((i*37)%17)/17*0.14), phase:(i*2.399)%(Math.PI*2), speedMetres:1.1,
+    strideFrequency:9.6, walkBlend:0, offset:0, activityPlace:null, pauseChance:0 };
+}
+
 function populationMesh(geometry, material, agents, name){
   const model = geometry.clone();
   const phases = new Float32Array(agents.length);
@@ -308,6 +314,14 @@ function updateMesh(mesh, agents, count, delta, flow, suolo=0){
   let walkBlendDirty=false;
   for(let i=0;i<count;i++){
     const actor=agents[i], route=actor.route;
+    if(actor.fermo){
+      const { x, z, verso }=actor.fermo;
+      TEMP.position.set(x,Math.max(0,suolo),z);
+      TEMP.rotation.set(0,Math.atan2(-verso[0],-verso[1])+(mesh.userData.fronte||0),0);
+      TEMP.scale.setScalar(actor.scale); TEMP.updateMatrix();
+      mesh.setMatrixAt(i,TEMP.matrix);
+      continue;
+    }
     if(flow==='out' && actor.exited){
       TEMP.position.set(route.b[0],actor.offset,route.b[1]);
       TEMP.rotation.set(0,0,0);
@@ -396,7 +410,7 @@ function updateMesh(mesh, agents, count, delta, flow, suolo=0){
   if(walkBlendDirty) walkBlends.needsUpdate=true;
 }
 
-export function createInhabitants({ streets=[], populations=POPULATIONS, places=true, siti={} }={}){
+export function createInhabitants({ streets=[], populations=POPULATIONS, places=true, siti={}, fermi={} }={}){
   const group = new Group();
   group.name='popolazioni-per-epoca';
   const routes=routeTable(streets), entries=[];
@@ -412,7 +426,10 @@ export function createInhabitants({ streets=[], populations=POPULATIONS, places=
     const dogs=makeAgents(profile.dogs,'dogs',routes,random,profile.flow,sites);
     const birds=makeAgents(profile.pigeons,'birds',routes,random,profile.flow,sites);
     // dopo tutti gli altri estratti: le popolazioni senza carichi restano come prima
-    const carichi=profile.carichi ? (g => creaCarichi(people,profile.carichi,random,g)) : null;
+    const carichi=profile.carichi ? (g => creaCarichi(people.filter(a => !a.fermo),profile.carichi,random,g)) : null;
+    // chi sta fermo in un posto preciso (il pubblico nel foro): in coda, così
+    // gli altri restano quelli di prima
+    for(const [i,f] of (fermi[profile.epoch]||[]).entries()) people.push(personaFerma(f,i));
     const epochGroup=new Group();
     epochGroup.name=profile.name;
     epochGroup.visible=profile.epoch===0;
