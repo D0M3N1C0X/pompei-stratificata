@@ -144,6 +144,25 @@
       }
     },
     {
+      "id": "manifesti",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "I manifesti elettorali e l'intonaco",
+        "en": "The election notices and the plaster"
+      },
+      "testo": {
+        "it": "I sedici testi dipinti su Via dell'Abbondanza sono veri, con il numero del <em>CIL</em> IV, dalle letture riportate da pompeiiinpictures.com per le facciate della stessa via. <strong>Ipotesi</strong>: su quale casa stanno, a che altezza, la forma delle lettere e dove le righe vanno a capo; ogni testo si ripete su più case. <strong>Disegno</strong>: l'intonaco scrostato che lascia vedere la pietra e i colori degli zoccoli (rosso, nero, ocra, bruno), diversi da casa a casa.",
+        "en": "The sixteen texts painted on Via dell'Abbondanza are real, with their <em>CIL</em> IV number, from the readings reported by pompeiiinpictures.com for the façades of the same street. <strong>Hypothesis</strong>: which house they stand on, at what height, the shape of the letters and where the lines break; each text is repeated on several houses. <strong>Drawing</strong>: the flaking plaster that shows the stone and the colours of the dadoes (red, black, ochre, brown), different from house to house."
+      },
+      "codice": {
+        "src/scene/intonaci.js": {
+          "ipotesi": 1,
+          "disegno": 1
+        }
+      }
+    },
+    {
       "id": "protagonisti",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",

@@ -56,6 +56,7 @@ import { createInhabitants } from './scene/inhabitants.js';
 import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
 import { banconi, collisioni as collisioniTabernae, creaTabernae, fronte, pianterreno } from './scene/tabernae.js';
+import { ZOCCOLI, creaIntonaci, zoccolo } from './scene/intonaci.js';
 import { creaTetti, scatole } from './scene/tetti.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
@@ -709,6 +710,7 @@ for(const casa of HOUSES){
   const lato = latoStrada(casa);
   if(lato !== null){
     casa.fronte = fronte(casa, lato);
+    casa.intonacata = tone !== PAL.wall3;      // le altre sono di pietra a vista
     pianterreno(casa, casa.fronte, t, block, tone, PAL.stone);
   }
   for(let f=lato === null ? 0 : 1; f<floors; f++){
@@ -980,6 +982,7 @@ CROSSINGS.forEach(({ c:[cx,cz], vie }, i) => {
    tutto quello che viene dopo (cipressi, abitanti). La «sorte» viene da
    un'impronta della posizione, sempre la stessa per la stessa casa. */
 const sorte = (x, z, k) => { const n = Math.sin(x*12.9898 + z*78.233 + k*37.719) * 43758.5453; return n - Math.floor(n); };
+const ZOCCOLI_CASE = [], ZOCCOLO_GEO = 'zoccolo';   // [scatola, colore]: una mesh sola, col colore per istanza
 const BOTTEGHE = [];                   // dove stanno, per le inquadrature di prova
 const ZOCCOLO = 0x7c4536, BANCONE = 0x8f8674, MARMO = PAL.column, VANO = 0x3a342c;
 // lato bi della casa (0 nord, 1 sud, 2 ovest, 3 est): lungo la facciata `a`
@@ -990,7 +993,8 @@ function sulLato(x, z, w, d, bi){
   const inizio = orizz ? x : z, L = orizz ? w : d;
   return { L, pezzo(a, y, h, lungo, prof, fuori, col, geo){
     const c = inizio + a, o = filo + n * fuori;
-    if(orizz) block(c, y, o, lungo, h, prof, col, geo); else block(o, y, c, prof, h, lungo, col, geo);
+    if(geo === ZOCCOLO_GEO) ZOCCOLI_CASE.push([orizz ? [c, y + h/2, o, lungo, h, prof] : [o, y + h/2, c, prof, h, lungo], col]);
+    else if(orizz) block(c, y, o, lungo, h, prof, col, geo); else block(o, y, c, prof, h, lungo, col, geo);
   }};
 }
 function facciata(x, z, w, d, fr, piani){
@@ -1004,9 +1008,10 @@ function facciata(x, z, w, d, fr, piani){
   }
   // zoccolo dipinto alto un metro, fra un'apertura e l'altra [ipotesi]
   aperture.sort((p, q) => p[0] - q[0]);
+  const tinta = zoccolo(x, z);
   let da = 0.02;
   for(const [a0, a1] of [...aperture, [L - 0.02, L]]){
-    if(a0 - da > 0.05) f.pezzo((da + a0) / 2, 0, 0.25, a0 - da, 0.02, 0.01, ZOCCOLO);
+    if(a0 - da > 0.05) f.pezzo((da + a0) / 2, 0, 0.25, a0 - da, 0.02, 0.01, tinta, ZOCCOLO_GEO);
     da = Math.max(da, a1);
   }
   // finestre piccole del piano di sopra, 70 × 90 cm, una ogni 6 m [ipotesi]
@@ -1182,7 +1187,7 @@ const AO_UNI = LUCE.uni;
 const SUOLO_AO = new Set([0x8f8776, 0x847c6b, PAL.terrace, PAL.street, PAL.kerb,
   PAL.depWhite, PAL.depGrey, PAL.depSurge, 0x4c4639, 0x9c6f5c]);   // l'ultimo: il cocciopesto delle case misurate
 const MURI_AO = new Set([PAL.wall1, PAL.wall2, PAL.wall3, PAL.stone, PAL.civic, PAL.column,
-  0x7c4536, 0x8f8674, PAL.crude]);
+  ...ZOCCOLI, 0x8f8674, PAL.crude]);
 const luceCotta = (mat, muro) => LUCE.applica(mat, muro);
 /* Il piede dei muri sporco, le colature e le macchie larghe (collana/
    invecchia.js) [disegno]: sugli stessi muri della luce cotta. La quota
@@ -1245,6 +1250,10 @@ function bakeTracked(list, color, geo, parent, shadows){
 }
 
 for(const b of buckets.values()) bakeTracked(b.list, b.color, b.geo, cityGroup);
+{
+  const m = bakeTracked(ZOCCOLI_CASE.map(q => q[0]), ZOCCOLO, BOX, cityGroup, false), t = new Color();
+  m.material.color.set(0xffffff); ZOCCOLI_CASE.forEach(([, c], i) => m.setColorAt(i, t.setHex(c)));
+}
 const ALBERI = creaCipressi(CIPRESSI, { clip:[clipPlane] });
 cityGroup.add(ALBERI.mesh);
 shadowCasters.push(ALBERI.mesh);
@@ -1296,6 +1305,11 @@ const intonaci = new Group(); scene.add(intonaci);
       z.push([c.x0 + (a+e)/8, 0.125, c.z0 + (b+f)/8, (e-a)/4 + 0.01, 0.25, (f-b)/4 + 0.01]);
   bakeTracked(z, ZOCCOLO, BOX, intonaci);
 }
+// i manifesti elettorali su Via dell'Abbondanza e le scrostature (scene/intonaci.js)
+const suAbbondanza = ([, z, , d], bi) => bi === 0 ? Math.abs(z - 14) < 3 : bi === 1 && Math.abs(z + d - 14) < 3;
+const FACCIATE = creaIntonaci(HOUSES, casa => casa[0] > -100 && suAbbondanza(casa, casa.fronte.porta.bi), { color:TEX.incertum, normal:TEX.incertumN, mappa:mappaMondo }, [clipPlane]);
+intonaci.add(FACCIATE.scritte, FACCIATE.nude);
+allMaterials.push(FACCIATE.scritte.material, FACCIATE.nude.material);
 // le lucerne accese di sera davanti alle botteghe, solo nella vigilia
 // (src/scene/lucerne.js)
 const NORMALE_LATO = [[0, -1], [0, 1], [-1, 0], [1, 0]];
@@ -3787,6 +3801,7 @@ if(new URLSearchParams(location.search).has('debug')){
       return r;
     },
     botteghe: () => BOTTEGHE.slice(),
+    manifesti: () => ({ ...FACCIATE.quanti, dove:FACCIATE.dove.map(m => [m.quale, ...m.casa.slice(0, 4), m.bi, m.a]) }),
     tabernae: () => ({ ...TABERNAE.stato(), elenco:TABERNAE.aperte }),
     // la città come elenco di blocchi [x, y, z, l, h, p] (centro e misure,
     // in unità), per cuocere la luce in Blender (strumenti/blender/luce_cotta.py)
