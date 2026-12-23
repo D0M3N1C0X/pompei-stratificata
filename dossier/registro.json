@@ -163,6 +163,24 @@
       }
     },
     {
+      "id": "arredi",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "Gli oggetti in strada",
+        "en": "The objects in the street"
+      },
+      "testo": {
+        "it": "Nella vigilia, contro le facciate ci sono anfore, ceste e panche di muratura, e nelle vie larghe qualche carro fermo: un <em>plaustrum</em> a due ruote piene, come lo descrive la voce «Roman roads» di Wikipedia. Le fontane agli incroci hanno la vasca di lastre e il pilastro con il getto. <strong>Ipotesi</strong>: i posti, le quantità, le misure e i carichi; nessun oggetto riproduce un reperto preciso.",
+        "en": "On the eve, amphorae, baskets and masonry benches stand against the façades, and a few carts are parked in the wide streets: a <em>plaustrum</em> with two solid wheels, as described in Wikipedia's “Roman roads”. The fountains at the crossings have a basin of slabs and a pillar with a spout. <strong>Hypothesis</strong>: the places, quantities, sizes and loads; no object reproduces a specific find."
+      },
+      "codice": {
+        "src/scene/arredi.js": {
+          "ipotesi": 1
+        }
+      }
+    },
+    {
       "id": "protagonisti",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",

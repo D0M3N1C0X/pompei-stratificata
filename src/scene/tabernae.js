@@ -35,7 +35,7 @@ const sorte = (x, z, k) => { const n = Math.sin(x*12.9898 + z*78.233 + k*37.719)
 
 /* Lato della casa: 0 nord, 1 sud, 2 ovest, 3 est. Da metri della bottega a
    unità della scena, e il giro che porta z verso l'interno. */
-const GIRO = [0, Math.PI, Math.PI/2, -Math.PI/2];
+export const GIRO = [0, Math.PI, Math.PI/2, -Math.PI/2];
 const daLato = (o, bi, x, z) => bi === 0 ? [o[0] + x*M, o[1] + z*M] : bi === 1 ? [o[0] - x*M, o[1] - z*M]
   : bi === 2 ? [o[0] + z*M, o[1] - x*M] : [o[0] - z*M, o[1] + x*M];
 function rettangolo(o, bi, a, b, c, d){
