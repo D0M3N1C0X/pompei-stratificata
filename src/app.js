@@ -61,6 +61,7 @@ import { carriFermi, collisioniCarri, controMuro, creaArredi } from './scene/arr
 import { creaParticelle } from './scene/particelle.js';
 import { creaTetti, scatole } from './scene/tetti.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
+import { creaFamiglia } from './scene/famiglia.js';
 import { collisioniGineceo, creaGineceo } from './scene/gineceo.js';
 import { trovaPercorso, creaSegno, seguiPercorso } from './scene/cammino.js';
 import { caricatoreGLTF } from './scene/caricatore.js';
@@ -1262,7 +1263,7 @@ allMaterials.push(ALBERI.material);
 const CARRI = carriFermi(STREETS, CROSSINGS.map(q => q.c), (x, z) => inPoly(x, z, WALLS));
 const ARREDI = creaArredi([...controMuro(HOUSES), ...CARRI, ...FONTANE.map(f => ({ tipo:'fontana', x:f.x, z:f.z, y:0, giro:0 }))], [clipPlane]);
 scene.add(ARREDI.gruppo); shadowCasters.push(...ARREDI.ombre); allMaterials.push(ARREDI.materiale);
-const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane]), creaGineceo(CASE_INTERNE.vettii, [clipPlane])];
+const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane]), creaGineceo(CASE_INTERNE.vettii, [clipPlane]), creaFamiglia([clipPlane])];
 const TABERNAE = creaTabernae(HOUSES.filter(c => c.fronte).map(c => c.fronte), [clipPlane], BOTTEGAI);
 cityGroup.add(TABERNAE.gruppo);
 for(const b of INTERNI_VISITABILI){
@@ -3280,8 +3281,9 @@ function passo(){
   ARREDI.update(camera.position);
   inhabitants.update(t, dt, depositCurrent);
   interni.update(t, dt, depositCurrent);
+  const adesso = { epoca:epoch, ore:eru.on ? eru.ore : null, suolo:depositCurrent };
   for(const b of INTERNI_VISITABILI){
-    const colpo = b.update(dt, t, camera.position, epoch === 0);
+    const colpo = b.update(dt, t, camera.position, epoch === 0, adesso);
     if(colpo) AUDIO.martello(colpo);
     if(b.folla) AUDIO.folla(epoch === 0 && !eru.on ? b.folla(camera.position) : 0);
   }
