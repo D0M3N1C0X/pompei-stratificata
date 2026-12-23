@@ -123,6 +123,8 @@ export function creaProtagonista({ url, posto, verso, scala, clip = [], bocca, o
   return {
     gruppo,
     get stato(){ return stato; },
+    /** per chi cammina: dove sta adesso e dove guarda */
+    vai(x, y, z, giro){ gruppo.position.set(x, y, z); gruppo.rotation.y = verso = giro; },
     /** a che punto è il gesto, da 0 a 1 */
     get fase(){ return mixer ? (mixer.time % durata) / durata : 0; },
     /** attivo: se in questa epoca c'è */

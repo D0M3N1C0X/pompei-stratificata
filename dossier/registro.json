@@ -127,6 +127,25 @@
       }
     },
     {
+      "id": "famiglia",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-23",
+      "titolo": {
+        "it": "La famiglia in fuga durante la caduta delle pomici",
+        "en": "The family fleeing while the pumice falls"
+      },
+      "testo": {
+        "it": "Dalle fonti: i cuscini legati sul capo contro le pietre, e la discussione se restare al coperto o uscire, sono di Stabia, non di Pompei (Plinio il Giovane, <em>Ep.</em> 6.16.15–16); le vittime di questa fase trovate in gran parte dentro gli edifici sono di Pompei (Mastrolorenzo et al. 2010). <strong>Ipotesi</strong>: che a Pompei qualcuno abbia fatto lo stesso; chi sono i due, l'età, i volti e le tuniche, che sono figure di Blender con la stoffa simulata (<code>strumenti/blender/protagonisti.py</code>; corpo, pelle e capelli MakeHuman, CC0); la forma del cuscino e della fascia; la strada, da Via dell'Abbondanza per Via Stabiana alla porta meridionale. <strong>Regia</strong>: il passo di 1,5 m/s, gli sguardi, la partenza quando qualcuno è in vista, le ore in cui si vedono. Nessuna vittima è mostrata.",
+        "en": "From the sources: the pillows tied on the head against the stones, and the debate on whether to stay under cover or go out, belong to Stabiae, not Pompeii (Pliny the Younger, <em>Ep.</em> 6.16.15–16); the victims of this phase, mostly found inside buildings, are from Pompeii (Mastrolorenzo et al. 2010). <strong>Hypothesis</strong>: that anyone in Pompeii did the same; who the two are, their ages, faces and tunics, which are Blender figures with simulated cloth (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0); the shape of the pillow and band; the route, from Via dell'Abbondanza along Via Stabiana to the southern gate. <strong>Staging</strong>: the pace of 1.5 m/s, the glances, the start when someone is in sight, the hours in which they are seen. No victim is shown."
+      },
+      "codice": {
+        "src/scene/famiglia.js": {
+          "ipotesi": 1,
+          "regia": 1
+        }
+      }
+    },
+    {
       "id": "tabernae",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",
