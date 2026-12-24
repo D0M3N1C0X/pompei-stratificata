@@ -12,12 +12,14 @@ import * as panificio from './panificio.js';
 import * as caupona from './caupona.js';
 import * as fullonica from './fullonica.js';
 import * as officina from './officina.js';
+import * as garum from './garum.js';
 import { creaProtagonista } from './protagonisti.js';
 import fornaioUrl from '../assets/protagonisti/fornaio.glb?url';
 import osteUrl from '../assets/protagonisti/oste.glb?url';
 import clienteUrl from '../assets/protagonisti/cliente.glb?url';
 import fulloneUrl from '../assets/protagonisti/fullone.glb?url';
 import fabbroUrl from '../assets/protagonisti/fabbro.glb?url';
+import lavoranteUrl from '../assets/protagonisti/lavorante.glb?url';
 
 const M = 1/4;                          // unità della scena per metro
 
@@ -43,7 +45,10 @@ const ELENCO = [
     persone:[{ url:fulloneUrl, posto:fullonica.FULLONE, verso:-Math.PI/2 }] },
   { id:'officina', lotto:[5.52, 15.08, 2, 3], modulo:officina, crea:officina.creaOfficina, sopra:[4.2, 1.25], fuori:0,
     tetto:falde(officina.TETTI),
-    persone:[{ url:fabbroUrl, posto:officina.FABBRO, verso:Math.PI }] }
+    persone:[{ url:fabbroUrl, posto:officina.FABBRO, verso:Math.PI }] },
+  { id:'garum', lotto:[53.36, 15.08, 4, 6], modulo:garum, crea:garum.creaGarum, sopra:[8.2, 0.5], fuori:0,
+    tetto:falde(garum.TETTI),
+    persone:[{ url:lavoranteUrl, posto:garum.LAVORANTE, verso:Math.PI/2 }] }
 ];
 
 /** Le botteghe con la loro casa, cercata fra quelle del generatore. */
@@ -65,7 +70,7 @@ export function costruisci(b, block, tetti, tono, coppi){
   const f = b.tetto(x, z, 0).map(([cx, cz, w, d]) => [cx - w/2 + 0.12, cz - d/2 + 0.12, w - 0.24, d - 0.24]).filter(r => r[2] > 0.1 && r[3] > 0.1);
   const x0 = Math.min(...f.map(r => r[0])), z0 = Math.min(...f.map(r => r[1])), x1 = Math.max(...f.map(r => r[0] + r[2])), z1 = Math.max(...f.map(r => r[1] + r[3]));
   const pieno = f.reduce((q, r) => q + (r[2] + 0.24) * (r[3] + 0.24), 0) > 0.95 * (x1 - x0) * (z1 - z0);
-  for(const rett of pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f) tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true });
+  (pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f).forEach((rett, i) => tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true, oltre:i > 0 }));
 }
 
 const LONTANO = 30;                                 // unità: 120 m

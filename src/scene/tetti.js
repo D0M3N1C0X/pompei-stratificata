@@ -102,18 +102,29 @@ export function file({ rett:[, , w, d], padiglione }){
 }
 
 /**
- * @param {{rett:number[], y0:number, colore:number}[]} case_
+ * Quali lati restano dopo l'eruzione: tre su cinque, in ordine di costruzione.
+ * I tetti in più di una bottega con il cortile (oltre) hanno un conto a parte:
+ * se no, aggiungerne una cambierebbe i crolli in tutta la città.
+ * @returns {boolean[][]} per ogni tetto, i suoi quattro lati
+ */
+export function restano(case_){
+  let n = 0, m = 0;
+  return case_.map(c => [0, 1, 2, 3].map(() => (c.oltre ? m++ : n++) % 5 < 3));
+}
+
+/**
+ * @param {{rett:number[], y0:number, colore:number, oltre?:boolean}[]} case_
  * @param {{color, normal, roughness}} tegole le texture
  * @returns {{a:Mesh[], b:Mesh[], vicini:Group, update:(p:Vector3, intatti:boolean) => void}}
  *   a e b: i lati che restano e quelli che cadono dopo l'eruzione, tre su cinque e due su cinque
  */
 export function creaTetti(case_, tegole, clip){
-  const per = new Map(); let n = 0;
-  for(const c of case_) for(const lato of lati(c)){
-    const k = c.colore + (n++ % 5 < 3 ? '|a' : '|b');
+  const per = new Map(), sorte = restano(case_);
+  case_.forEach((c, i) => lati(c).forEach((lato, j) => {
+    const k = c.colore + (sorte[i][j] ? '|a' : '|b');
     if(!per.has(k)) per.set(k, []);
     per.get(k).push(lato);
-  }
+  }));
   const out = { a:[], b:[] };
   const tinta = colore => new Color(colore).lerp(new Color(0xffd9bd), 0.55);
   for(const [k, parti] of per){

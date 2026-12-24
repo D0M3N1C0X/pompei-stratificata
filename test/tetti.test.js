@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPPI, PENDE, SPORGE, file, lati, scatole, sezione } from '../src/scene/tetti.js';
+import { COPPI, PENDE, SPORGE, file, lati, restano, scatole, sezione } from '../src/scene/tetti.js';
 
 const punti = c => lati(c).flatMap(l => Array.from({ length:l.p.length / 3 }, (_, i) => l.p.slice(i * 3, i * 3 + 3)));
 describe('i tetti', () => {
@@ -19,6 +19,13 @@ describe('i tetti', () => {
     const c = { rett:[0, 0, 8, 8], y0:1 };
     for(const [x, , z] of punti(c)) expect(x > 1.2 && x < 6.8 && z > 1.2 && z < 6.8).toBe(false);
     for(const [x, , z, w, , d] of scatole(c)) expect(Math.abs(4 - x) < w / 2 && Math.abs(4 - z) < d / 2).toBe(false);
+  });
+  it('una bottega con il cortile non cambia i crolli delle altre case', () => {
+    const casa = { rett:[0, 0, 4, 4], y0:1 }, case_ = Array.from({ length:12 }, () => casa);
+    const con = [...case_.slice(0, 5), { ...casa, oltre:true }, { ...casa, oltre:true }, { ...casa, oltre:true }, ...case_.slice(5)];
+    expect(lati(casa)).toHaveLength(4);
+    expect(restano(con).filter((_, i) => !con[i].oltre)).toEqual(restano(case_));
+    expect(restano(case_).flat().filter(Boolean).length / 48).toBeCloseTo(0.6, 1);
   });
   it('le file di coppi si accorciano sugli spigoli e non superano il colmo', () => {
     const c = { rett:[0, 0, 4, 4], y0:1 }, f = file(c), { colmo } = sezione(4, 4);

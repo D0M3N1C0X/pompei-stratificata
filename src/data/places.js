@@ -40,6 +40,8 @@ export const PLACES = [
   { id:"fullonica", x:0.44, z:15.3, y:3, from:0, to:7 },
   // l'officina di Vero, con il fabbro all'incudine (scene/officina.js)
   { id:"officina", x:6.57, z:15.3, y:3, from:0, to:7 },
+  // la bottega del garum, con il lavorante che rimesta (scene/garum.js)
+  { id:"garum", x:55.41, z:15.3, y:3, from:0, to:7 },
   // il magistrato in toga che parla nel foro (scene/oratore.js)
   { id:"oratore", x:-109.9, z:2.9, y:3, from:0, to:7 },
   // la matrona e l'ancella nel gineceo dei Vettii (scene/gineceo.js)
