@@ -1,9 +1,9 @@
 # =====================================================================
 # I PROTAGONISTI: poche figure molto curate, per i punti dove ci si ferma.
 #
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato|matrona|ancella|padre|bambino [--uscita cartella]
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato|matrona|ancella|padre|bambino|lavorante [--uscita cartella]
 #   python protagonisti.py magistrato --toga [--uscita cartella]
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|matrona|ancella|padre|bambino [--uscita cartella] --finitura
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|matrona|ancella|padre|bambino|lavorante [--uscita cartella] --finitura
 #
 # Gira con il modulo bpy (pip install bpy) o dentro Blender. Serve MPFB
 # (https://github.com/makehumancommunity/mpfb2) e il pacchetto CC0
@@ -106,6 +106,14 @@ CHI = {
                'head/head-square': 0.6, 'chin/chin-width-incr': 0.4, 'nose/nose-hump-incr': 0.4, 'forehead/forehead-scale-vert-decr': 0.2},
         pelle='old_caucasian_male', tinta=(0.70, 0.56, 0.46), capelli='short04', col_capelli=(0.10, 0.08, 0.065),
         sopracciglia='eyebrow009', barba=True, lana=(112, 100, 86), orlo=0.48, largo=0.78, gesto='martella'),
+    'lavorante': dict(
+        macro={'gender': 1.0, 'age': 0.68, 'muscle': 0.66, 'weight': 0.46, 'proportions': 0.48, 'height': 0.42,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.70, 'african': 0.24, 'asian': 0.06}},
+        volto={'expression/units/caucasian/eye-left-slit': 0.3, 'expression/units/caucasian/eye-right-slit': 0.3,
+               'nose/nose-scale-horiz-incr': 0.4, 'nose/nose-hump-incr': 0.2, 'head/head-oval': 0.3, 'chin/chin-width-incr': 0.25,
+               'cheek/l-cheek-bones-incr': 0.4, 'cheek/r-cheek-bones-incr': 0.4},
+        pelle='middleage_caucasian_male', tinta=(0.62, 0.46, 0.35), capelli='short02', col_capelli=(0.07, 0.052, 0.042),
+        barba=True, sopracciglia='eyebrow001', lana=(142, 134, 112), orlo=0.50, largo=0.76, gesto='rimesta'),
 }
 
 T0 = time.time()
@@ -1161,6 +1169,41 @@ def martella(rig, base):
     anima(rig, 'martella', durata, in_posa, passo=1)
 
 
+# il dolio, nel sistema del lavorante (che guarda −y): lo stesso di DOLIO in
+# src/scene/garum.js. PERNO: dove la pertica passa per la bocca
+DOLIO = Vector((0.0, -0.84, 0.0)); PERNO = Vector((0.0, -0.70, 1.00))
+
+
+def rimesta(rig, base):
+    """Il lavorante gira la salsa nel dolio con una pertica: quattro giri,
+    poi si ferma, si raddrizza e guarda chi arriva. Scritto a mano [regia];
+    la pertica è una forma comune [ipotesi]."""
+    durata, giro = 10.4, 1.85
+    def in_posa(k):
+        sec = k * durata; a = 2 * math.pi * min(sec / giro, 4.0); m = smooth(0, 0.6, sec) * (1 - smooth(6.8, 7.4, sec))
+        pausa = smooth(7.3, 8.1, sec) * (1 - smooth(9.5, 10.4, sec))
+        fondo = DOLIO + Vector((0.23 * m * math.cos(a), -0.06 + 0.15 * m * math.sin(a), 0.36))
+        d = (PERNO - fondo).normalized(); x, y = -d.x, d.y + 0.5
+        busto(rig, k, 13 - 8 * pausa + 7 * m * math.sin(a) * -0.6, (17 - 19 * pausa, 34 * pausa + 3 * m * math.cos(a)), 6 * x * m * 4)
+        g, g2 = PERNO + d * 0.20, PERNO + d * 0.53                  # la destra sotto, la sinistra sopra
+        av = Vector((0.45, -0.85, -0.15)); av = (av - d * av.dot(d)).normalized(); pal = d.cross(av).normalized()
+        braccio(rig, 'r', -1, g - av * 0.085 - pal * 0.028, (-0.8, 0.45, -0.5)); orienta_mano(rig, 'r', av, -1, d); chiudi(rig, 'r', -1, 64, 28)
+        a2 = Vector((-0.50, -0.80, 0.10)); a2 = (a2 - d * a2.dot(d)).normalized(); p2 = a2.cross(d).normalized()
+        braccio(rig, 'l', 1, g2 - a2 * 0.085 - p2 * 0.028, (0.85, 0.35, -0.5)); orienta_mano(rig, 'l', a2, 1, d); chiudi(rig, 'l', 1, 64, 28)
+        return g, d
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); g, d = in_posa(0)
+    z = d; x = Vector((1, 0, 0)); x = (x - z * x.dot(z)).normalized(); y = z.cross(x)
+    pertica = vaso('pertica', [(0, -.92), (.030, -.92), (.030, -.70), (.017, -.64), (.0155, .0), (.0165, .50), (0, .51)], (124, 92, 60), 10)
+    impugna(rig, pertica, 'hand_r', Matrix.Translation(g) @ Matrix((x, y, z)).transposed().to_4x4())
+    anima(rig, 'rimesta', durata, in_posa)
+
+
+def dolio():
+    """Solo per le foto di prova."""
+    o = vaso('dolio', [(0, 0), (.24, 0), (.44, .22), (.55, .55), (.50, .82), (.36, .96), (.40, 1.0), (.34, 1.0), (.33, .93), (.46, .80)], (168, 104, 70), 40); o.location = DOLIO
+
+
 def parla(rig, base):
     """Il discorso: il braccio destro si alza a palmo aperto, accompagna le
     parole, torna al petto; una pausa per guardare chi ascolta. Il sinistro
@@ -1454,10 +1497,11 @@ if __name__ == '__main__':
         collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
         if manto: calcei(rig, base)
         elif not sp.get('scalzo'): sandali(rig, base)
-        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'martella': martella, 'parla': parla, 'specchio': specchio, 'pettina': pettina, 'fugge': lambda r, b: fugge(r, b, arg[0])}[g](rig, base)
+        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'rimesta': rimesta, 'martella': martella, 'parla': parla, 'specchio': specchio, 'pettina': pettina, 'fugge': lambda r, b: fugge(r, b, arg[0])}[g](rig, base)
         esporta(rig, os.path.join(usc, arg[0] + '.glb'), 1 if g in ('martella', 'fugge') else 2)
         sc = bpy.context.scene; n = sc.frame_end
         if g == 'specchio': sgabello()
+        elif g == 'rimesta': dolio()
         elif g not in ('pesta', 'martella', 'parla', 'pettina', 'fugge'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
         sc.frame_set({'impasta': 21, 'versa': int(n * 0.33), 'parla': 50}.get(g, int(n * 0.5))); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
         foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)

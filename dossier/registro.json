@@ -84,6 +84,25 @@
       }
     },
     {
+      "id": "garum",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-24",
+      "titolo": {
+        "it": "La bottega del garum (I.12.8) e il lavorante",
+        "en": "The garum shop (I.12.8) and the worker"
+      },
+      "testo": {
+        "it": "Dalle fonti (pompeiiinpictures.com, I.12.8, che cita Curtis 1979 e Jashemski): l'ingresso, la sala, la stanza con un dolio, il portico con il muretto e due colonne, l'altare con il fiore a dodici petali, sei dolia nel giardino, cinque con resti di salsa di pesce, le cavità delle radici di due fichi, la pittura di giardino divisa dalla porta, i tre gradini, il cortile con la cisterna e le anfore vuote capovolte. <strong>Ipotesi</strong>: il lotto di 16 × 24 m, preso da una casa del generatore, e tutte le misure; la casa girata di mezzo giro, con la porta su Via dell'Abbondanza, perché Via di Castricio nella scena non c'è; il posto esatto di dolia, colonne e altare; le stanze chiuse; coperchi, ceste e sacchi di sale. La pittura è rifatta a grandi linee, disegno. Che la bottega fosse degli Umbricii è tradizione: le scritte sulle anfore non nominano il proprietario. Il lavorante è una figura di Blender (<code>strumenti/blender/protagonisti.py</code>; corpo, pelle e capelli MakeHuman, CC0): volto, corporatura e tunica sono ipotesi; il gesto, scritto a mano, segue la ricetta delle Geoponiche (pesce salato, al sole, rimestato spesso), regia.",
+        "en": "From the sources (pompeiiinpictures.com, I.12.8, citing Curtis 1979 and Jashemski): the entrance, the hall, the room with a dolium, the portico with its low wall and two columns, the altar with the twelve-petalled flower, six dolia in the garden, five with remains of fish sauce, the root cavities of two fig trees, the garden painting divided by the doorway, the three steps, the yard with the cistern and the empty upturned amphorae. <strong>Hypothesis</strong>: the 16 × 24 m plot, taken from a house of the generator, and all the measurements; the house turned by half a turn, with its door on Via dell'Abbondanza, because Via di Castricio is not in the scene; the exact place of dolia, columns and altar; the closed rooms; lids, baskets and salt sacks. The painting is redrawn in broad outline, design. That the shop belonged to the Umbricii is tradition: the writing on the amphorae does not name the owner. The worker is a Blender figure (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): face, build and tunic are hypotheses; the gesture, written by hand, follows the recipe in the Geoponica (salted fish, in the sun, often turned), staging."
+      },
+      "codice": {
+        "src/scene/garum.js": {
+          "ipotesi": 1,
+          "disegno": 1
+        }
+      }
+    },
+    {
       "id": "oratore",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",
