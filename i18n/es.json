@@ -219,11 +219,13 @@
       "studenteBreve": "Estudiante",
       "breve": "20 minutos",
       "completo": "50 minutos",
+      "mattina": "Una mañana",
       "posizione": "Parada {i} de {n} · unos {m} minutos",
       "indietro": "Atrás",
       "avanti": "Siguiente",
       "fine": "Fin",
       "riprendi": "Volver a la parada",
+      "leggi": "Leer la ficha del lugar",
       "nascondiUI": "Ocultar la interfaz",
       "mostraUI": "Mostrar la interfaz",
       "scheda": "Ficha para imprimir",
@@ -243,7 +245,8 @@
       "stampa": "Imprimir o guardar en PDF",
       "schedaNota": "Las respuestas y las fuentes están en el simulador, modo Pizarra:",
       "titolo_breve": "La erupción y el sepultamiento",
-      "titolo_completo": "Dieciséis siglos, de la erupción al nombre recuperado"
+      "titolo_completo": "Dieciséis siglos, de la erupción al nombre recuperado",
+      "titolo_mattina": "Una mañana en Pompeya, entre quienes trabajan"
     },
     "a11y": {
       "scena": "Modelo 3D navegable de Pompeya y Herculano. Flechas o W A S D para moverse, teclas 1 a 8 para cambiar de fase, H para ocultar la interfaz.",
@@ -754,6 +757,46 @@
         "q": "El modelo dice abiertamente lo que no sabe. ¿Por qué una reconstrucción debería mostrar sus lagunas?",
         "r": "Porque si no, quien mira toma por un dato lo que es una hipótesis. Aquí, por ejemplo, no existe un estudio publicado de la columna de depósito sobre el nivel del 79 dentro de las murallas: el espesor procede de un solo sector publicado y se extiende al resto por necesidad de dibujo. Decirlo empuja a buscar, no a creer.",
         "fonte": "scheda «La colonna che nessuno ha studiato» · registro delle verifiche"
+      },
+      "pane": {
+        "q": "El horno y los molinos son reales, el panadero no. ¿Por qué sabemos más de una tienda que de quienes trabajaban en ella?",
+        "r": "<b>Lo que se sabe:</b> cuatro molinos de piedra en fila, un horno y una amasadora, que Mau aún vio entera en 1886.<br><b>Lo que se supone:</b> el rostro, la ropa y el gesto del panadero, y las medidas de la sala. La piedra permanece; de una persona solo sabemos algo si alguien la describió o la representó.",
+        "fonte": "scheda «Il panificio di Popidio Prisco» · Monteix et al. 2015 · Mau 1886"
+      },
+      "ancella": {
+        "q": "Peinar era un oficio. ¿Por qué para la sirvienta no era una elección?",
+        "r": "<b>Lo que se sabe:</b> la <em class=\"lat\">ornatrix</em> era una esclava: pertenecía a la señora o al señor de la casa. Los rizos altos sobre la frente eran la moda de aquellos años.<br><b>Lo que se supone:</b> quiénes eran estas dos mujeres, y que la escena ocurriera precisamente en esta habitación.",
+        "fonte": "scheda «L’acconciatura nel gineceo»"
+      },
+      "panni": {
+        "q": "La lavandería se hizo dentro de una casa. ¿Qué parte del atrio cambió de uso, y en qué se convirtió?",
+        "r": "<b>Lo que se sabe:</b> el estanque que recogía el agua de lluvia se convirtió en una gran pila de lavado. Al fondo estaban las pilas para aclarar y las piletas donde se pisaban las telas.<br><b>Lo que se supone:</b> el rostro y el gesto de quien trabaja, las medidas y el lugar de la prensa.",
+        "fonte": "scheda «La lavanderia di Stefano» · <em>CIL</em> IV 7164, 7172"
+      },
+      "facciata": {
+        "q": "En la fachada, Verecundo hizo pintar a los dioses y, debajo, a los artesanos trabajando. ¿Qué decía a quienes pasaban, y qué nos dice a nosotros?",
+        "r": "<b>Lo que se sabe:</b> a quienes pasaban les mostraba quién protegía la tienda y qué se hacía en ella. A nosotros nos muestra a los artesanos del fieltro trabajando, y un letrero en el que piden el voto para Vetio Firmo.<br><b>Lo que se supone:</b> todo el interior. En 1912 la tienda se excavó solo en parte: por eso la fachada es la mejor prueba que tenemos.",
+        "fonte": "scheda «L’officina di Verecondo, feltraio» · <em>CIL</em> IV 7838"
+      },
+      "mestiere": {
+        "q": "¿Vero era herrero o agrimensor? ¿Qué objeto hace surgir la duda?",
+        "r": "<b>Lo que se sabe:</b> aquí se encontró una groma, el instrumento con que los agrimensores trazaban líneas y ángulos rectos. La tienda se atribuye a un herrero; la ficha del museo llama a Vero agrimensor.<br><b>Lo que se supone:</b> la fragua, el yunque y las herramientas que ves. Un objeto dice qué había en una habitación, no siempre quién lo usaba.",
+        "fonte": "scheda «L’officina di Vero, fabbro» · Antiquarium di Boscoreale"
+      },
+      "proprietario": {
+        "q": "Esta tienda se llama «de los Umbricios», una familia conocida por el garum. ¿Por qué no basta para decir que era suya?",
+        "r": "<b>Lo que se sabe:</b> en el jardín había seis dolia, y cinco conservaban restos de salsa de pescado. Las inscripciones de las ánforas no dicen quién era el propietario.<br><b>Lo que se supone:</b> el nombre de la familia viene de la tradición. Una hipótesis repetida muchas veces sigue siendo una hipótesis.",
+        "fonte": "scheda «La bottega del garum» · Curtis 1979"
+      },
+      "silenzio": {
+        "q": "El magistrado habla, pero solo se oye un murmullo. ¿Por qué el modelo no le hace decir nada?",
+        "r": "<b>Lo que se sabe:</b> los magistrados más altos eran dos, los duoviros, elegidos en pareja para que uno controlara al otro. Llevaban la toga con el borde de púrpura.<br><b>Lo que se supone:</b> quién era este magistrado y cómo era la tribuna. No conocemos sus palabras: inventarlas haría que parecieran verdaderas.",
+        "fonte": "scheda «Il magistrato che parla nel foro»"
+      },
+      "monete": {
+        "q": "En un dolium del mostrador se encontraron 1385 monedas de bronce. ¿Qué podemos decir, y qué no?",
+        "r": "<b>Lo que se sabe:</b> valían unos 585 sestercios, y estaban en el dolium central del brazo este. Un cartel junto a la puerta nombra a Plácido.<br><b>Lo que se supone:</b> por qué estaban allí. Podían ser la recaudación o un ahorro: la ficha no lo dice, y el modelo no elige.",
+        "fonte": "scheda «La caupona di Vetuzio Placido»"
       }
     }
   }

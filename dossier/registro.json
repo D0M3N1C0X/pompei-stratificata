@@ -122,6 +122,24 @@
       }
     },
     {
+      "id": "mattina",
+      "livello": "regia",
+      "aggiornata": "2026-12-24",
+      "titolo": {
+        "it": "Il percorso per le classi «Una mattina a Pompei»",
+        "en": "The class route “A morning in Pompeii”"
+      },
+      "testo": {
+        "it": "Otto tappe da una persona al lavoro all'altra: panificio, Casa dei Vettii, lavanderia, officina del feltraio, officina di Vero, bottega del garum, foro, caupona. L'ordine, i minuti e il punto da cui si guarda sono <strong>regia</strong>: nessuna fonte racconta una mattina così. Ogni risposta separa ciò che si sa da ciò che si ipotizza e poggia sulla scheda del luogo, senza aggiungere fatti nuovi.",
+        "en": "Eight stops from one person at work to the next: bakery, House of the Vettii, laundry, felt-maker's workshop, workshop of Verus, garum shop, forum, caupona. The order, the minutes and the point of view are <strong>staging</strong>: no source tells of a morning like this. Each answer separates what we know from what we suppose and rests on the card of the place, without adding new facts."
+      },
+      "codice": {
+        "src/data/classe.js": {
+          "regia": 1
+        }
+      }
+    },
+    {
       "id": "oratore",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",

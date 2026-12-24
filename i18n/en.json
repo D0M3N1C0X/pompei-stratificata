@@ -219,11 +219,13 @@
       "studenteBreve": "Student",
       "breve": "20 minutes",
       "completo": "50 minutes",
+      "mattina": "A morning",
       "posizione": "Stop {i} of {n} · about {m} minutes",
       "indietro": "Back",
       "avanti": "Next",
       "fine": "End",
       "riprendi": "Back to this stop",
+      "leggi": "Read the card for this place",
       "nascondiUI": "Hide the interface",
       "mostraUI": "Show the interface",
       "scheda": "Printable worksheet",
@@ -243,7 +245,8 @@
       "stampa": "Print or save as PDF",
       "schedaNota": "Answers and sources are in the simulator, Whiteboard mode:",
       "titolo_breve": "The eruption and the burial",
-      "titolo_completo": "Sixteen centuries, from the eruption to the name found again"
+      "titolo_completo": "Sixteen centuries, from the eruption to the name found again",
+      "titolo_mattina": "A morning in Pompeii, among people at work"
     },
     "a11y": {
       "scena": "Navigable 3D model of Pompeii and Herculaneum. Arrow keys or W A S D to move, keys 1 to 8 to change phase, H to hide the interface.",
@@ -754,6 +757,46 @@
         "q": "The model says openly what it does not know. Why should a reconstruction show its gaps?",
         "r": "Because otherwise viewers take a hypothesis for a fact. Here, for instance, there is no published study of the deposit column above the level of 79 inside the walls: the thickness comes from a single published sector and is extended to the rest for the sake of drawing. Saying so prompts people to search, not to believe.",
         "fonte": "scheda «La colonna che nessuno ha studiato» · registro delle verifiche"
+      },
+      "pane": {
+        "q": "The oven and the millstones are real, the baker is not. Why do we know more about a shop than about the people who worked in it?",
+        "r": "<b>What we know:</b> four stone mills in a row, an oven and a kneading machine, which Mau still saw whole in 1886.<br><b>What we suppose:</b> the baker’s face, clothes and gesture, and the size of the room. Stone survives; we know something about a person only if someone described or portrayed them.",
+        "fonte": "scheda «Il panificio di Popidio Prisco» · Monteix et al. 2015 · Mau 1886"
+      },
+      "ancella": {
+        "q": "Hairdressing was a trade. Why was it not a choice for the maid?",
+        "r": "<b>What we know:</b> the <em class=\"lat\">ornatrix</em> was an enslaved woman: she belonged to the mistress or master of the house. High curls over the forehead were the fashion of those years.<br><b>What we suppose:</b> who these two women were, and that the scene took place in this very room.",
+        "fonte": "scheda «L’acconciatura nel gineceo»"
+      },
+      "panni": {
+        "q": "The laundry was made inside a house. Which part of the atrium changed use, and what did it become?",
+        "r": "<b>What we know:</b> the basin that collected rainwater became a large washing tub. At the back were the rinsing tubs and the small basins where cloth was trodden by foot.<br><b>What we suppose:</b> the face and gesture of the person at work, the measurements and the place of the press.",
+        "fonte": "scheda «La lavanderia di Stefano» · <em>CIL</em> IV 7164, 7172"
+      },
+      "facciata": {
+        "q": "On the façade Verecundus had the gods painted and, below them, the craftsmen at work. What did it tell passers-by, and what does it tell us?",
+        "r": "<b>What we know:</b> it showed passers-by who protected the shop and what was made there. It shows us the felt-makers at work, and a notice in which they ask for votes for Vettius Firmus.<br><b>What we suppose:</b> the whole interior. In 1912 the shop was only partly excavated: that is why the façade is the best evidence we have.",
+        "fonte": "scheda «L’officina di Verecondo, feltraio» · <em>CIL</em> IV 7838"
+      },
+      "mestiere": {
+        "q": "Was Verus a smith or a surveyor? Which object raises the doubt?",
+        "r": "<b>What we know:</b> a groma was found here, the instrument surveyors used to lay out lines and right angles. The shop is said to be a smith’s; the museum’s label calls Verus a surveyor.<br><b>What we suppose:</b> the forge, the anvil and the tools you see. An object tells us what was in a room, not always who used it.",
+        "fonte": "scheda «L’officina di Vero, fabbro» · Antiquarium di Boscoreale"
+      },
+      "proprietario": {
+        "q": "This shop is called “of the Umbricii”, a family known for garum. Why is that not enough to say it was theirs?",
+        "r": "<b>What we know:</b> there were six dolia in the garden, and five still held remains of fish sauce. The writing on the amphorae does not say who the owner was.<br><b>What we suppose:</b> the family’s name comes from tradition. A hypothesis repeated many times is still a hypothesis.",
+        "fonte": "scheda «La bottega del garum» · Curtis 1979"
+      },
+      "silenzio": {
+        "q": "The magistrate is speaking, but you hear only a murmur. Why does the model not make them say anything?",
+        "r": "<b>What we know:</b> the highest magistrates were two, the duoviri, elected as a pair so that each could check the other. They wore the toga with a purple border.<br><b>What we suppose:</b> who this magistrate was and what the platform looked like. We do not know the words: inventing them would make them seem real.",
+        "fonte": "scheda «Il magistrato che parla nel foro»"
+      },
+      "monete": {
+        "q": "In a dolium in the counter 1385 bronze coins were found. What can we say, and what can we not?",
+        "r": "<b>What we know:</b> they were worth about 585 sesterces, and they were in the middle dolium of the eastern arm. A notice beside the door names Placidus.<br><b>What we suppose:</b> why they were there. They could have been the takings or savings: the card does not say, and the model does not choose.",
+        "fonte": "scheda «La caupona di Vetuzio Placido»"
       }
     }
   }

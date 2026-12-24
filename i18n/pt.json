@@ -219,11 +219,13 @@
       "studenteBreve": "Aluno",
       "breve": "20 minutos",
       "completo": "50 minutos",
+      "mattina": "Uma manhã",
       "posizione": "Paragem {i} de {n} · cerca de {m} minutos",
       "indietro": "Voltar",
       "avanti": "Seguinte",
       "fine": "Fim",
       "riprendi": "Voltar à paragem",
+      "leggi": "Ler a ficha do lugar",
       "nascondiUI": "Esconder a interface",
       "mostraUI": "Mostrar a interface",
       "scheda": "Ficha para imprimir",
@@ -243,7 +245,8 @@
       "stampa": "Imprimir ou guardar em PDF",
       "schedaNota": "As respostas e as fontes estão no simulador, modo Quadro:",
       "titolo_breve": "A erupção e o soterramento",
-      "titolo_completo": "Dezasseis séculos, da erupção ao nome reencontrado"
+      "titolo_completo": "Dezasseis séculos, da erupção ao nome reencontrado",
+      "titolo_mattina": "Uma manhã em Pompeia, entre quem trabalha"
     },
     "a11y": {
       "scena": "Modelo 3D navegável de Pompeia e Herculano. Setas ou W A S D para se mover, teclas 1 a 8 para mudar de fase, H para ocultar a interface.",
@@ -754,6 +757,46 @@
         "q": "O modelo diz abertamente o que não sabe. Porque é que uma reconstrução deve mostrar as suas lacunas?",
         "r": "Porque, de outro modo, quem vê toma por um dado o que é uma hipótese. Aqui, por exemplo, não existe um estudo publicado da coluna de depósito acima do nível de 79 dentro das muralhas: a espessura vem de um só setor publicado e é alargada ao resto por necessidade de desenho. Dizê-lo leva a procurar, não a acreditar.",
         "fonte": "scheda «La colonna che nessuno ha studiato» · registro delle verifiche"
+      },
+      "pane": {
+        "q": "O forno e as mós são verdadeiros, o padeiro não. Porque sabemos mais de uma loja do que de quem lá trabalhava?",
+        "r": "<b>O que se sabe:</b> quatro mós de pedra em fila, um forno e uma amassadeira, que Mau ainda viu inteira em 1886.<br><b>O que se supõe:</b> o rosto, a roupa e o gesto do padeiro, e as medidas da sala. A pedra fica; de uma pessoa só sabemos alguma coisa se alguém a descreveu ou representou.",
+        "fonte": "scheda «Il panificio di Popidio Prisco» · Monteix et al. 2015 · Mau 1886"
+      },
+      "ancella": {
+        "q": "Pentear era um ofício. Porque não era uma escolha para a serva?",
+        "r": "<b>O que se sabe:</b> a <em class=\"lat\">ornatrix</em> era uma escrava: pertencia à senhora ou ao senhor da casa. Os caracóis altos sobre a testa eram a moda daqueles anos.<br><b>O que se supõe:</b> quem eram estas duas mulheres, e que a cena se passasse precisamente nesta sala.",
+        "fonte": "scheda «L’acconciatura nel gineceo»"
+      },
+      "panni": {
+        "q": "A lavandaria foi feita dentro de uma casa. Que parte do átrio mudou de uso, e em que se tornou?",
+        "r": "<b>O que se sabe:</b> o tanque que recolhia a água da chuva tornou-se um grande tanque de lavagem. Ao fundo ficavam os tanques para enxaguar e as tinas onde os panos eram pisados com os pés.<br><b>O que se supõe:</b> o rosto e o gesto de quem trabalha, as medidas e o lugar da prensa.",
+        "fonte": "scheda «La lavanderia di Stefano» · <em>CIL</em> IV 7164, 7172"
+      },
+      "facciata": {
+        "q": "Na fachada, Verecundo mandou pintar os deuses e, por baixo, os artesãos a trabalhar. O que dizia a quem passava, e o que nos diz a nós?",
+        "r": "<b>O que se sabe:</b> a quem passava mostrava quem protegia a loja e o que ali se fazia. A nós mostra os feltreiros a trabalhar, e uma inscrição em que pedem o voto para Vétio Firmo.<br><b>O que se supõe:</b> todo o interior. Em 1912 a loja foi escavada só em parte: por isso a fachada é a melhor prova que temos.",
+        "fonte": "scheda «L’officina di Verecondo, feltraio» · <em>CIL</em> IV 7838"
+      },
+      "mestiere": {
+        "q": "Vero era ferreiro ou agrimensor? Que objeto faz nascer a dúvida?",
+        "r": "<b>O que se sabe:</b> aqui encontrou-se uma groma, o instrumento com que os agrimensores traçavam linhas e ângulos retos. Diz-se que a loja era de um ferreiro; a ficha do museu chama a Vero agrimensor.<br><b>O que se supõe:</b> a forja, a bigorna e as ferramentas que vês. Um objeto diz o que havia numa sala, nem sempre quem o usava.",
+        "fonte": "scheda «L’officina di Vero, fabbro» · Antiquarium di Boscoreale"
+      },
+      "proprietario": {
+        "q": "Esta loja é chamada «dos Umbrícios», uma família conhecida pelo garum. Porque não chega para dizer que era deles?",
+        "r": "<b>O que se sabe:</b> no jardim havia seis dolia, e cinco conservavam restos de molho de peixe. As inscrições das ânforas não dizem quem era o proprietário.<br><b>O que se supõe:</b> o nome da família vem da tradição. Uma hipótese repetida muitas vezes continua a ser uma hipótese.",
+        "fonte": "scheda «La bottega del garum» · Curtis 1979"
+      },
+      "silenzio": {
+        "q": "O magistrado fala, mas só se ouve um murmúrio. Porque é que o modelo não o faz dizer nada?",
+        "r": "<b>O que se sabe:</b> os magistrados mais altos eram dois, os duúnviros, eleitos aos pares para que um controlasse o outro. Usavam a toga com a orla de púrpura.<br><b>O que se supõe:</b> quem era este magistrado e como era a tribuna. Não conhecemos as suas palavras: inventá-las faria com que parecessem verdadeiras.",
+        "fonte": "scheda «Il magistrato che parla nel foro»"
+      },
+      "monete": {
+        "q": "Num dolium do balcão encontraram-se 1385 moedas de bronze. O que podemos dizer, e o que não podemos?",
+        "r": "<b>O que se sabe:</b> valiam cerca de 585 sestércios, e estavam no dolium do meio do braço leste. Um cartaz ao lado da porta nomeia Plácido.<br><b>O que se supõe:</b> porque estavam ali. Podiam ser a receita ou uma poupança: a ficha não o diz, e o modelo não escolhe.",
+        "fonte": "scheda «La caupona di Vetuzio Placido»"
       }
     }
   }

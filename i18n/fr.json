@@ -219,11 +219,13 @@
       "studenteBreve": "Élève",
       "breve": "20 minutes",
       "completo": "50 minutes",
+      "mattina": "Une matinée",
       "posizione": "Étape {i} sur {n} · environ {m} minutes",
       "indietro": "Retour",
       "avanti": "Suivant",
       "fine": "Fin",
       "riprendi": "Revenir à l'étape",
+      "leggi": "Lire la fiche du lieu",
       "nascondiUI": "Masquer l'interface",
       "mostraUI": "Afficher l'interface",
       "scheda": "Fiche à imprimer",
@@ -243,7 +245,8 @@
       "stampa": "Imprimer ou enregistrer en PDF",
       "schedaNota": "Les réponses et les sources sont dans le simulateur, mode Tableau :",
       "titolo_breve": "L'éruption et l'ensevelissement",
-      "titolo_completo": "Seize siècles, de l'éruption au nom retrouvé"
+      "titolo_completo": "Seize siècles, de l'éruption au nom retrouvé",
+      "titolo_mattina": "Une matinée à Pompéi, parmi ceux qui travaillent"
     },
     "a11y": {
       "scena": "Modèle 3D navigable de Pompéi et d'Herculanum. Flèches ou W A S D pour se déplacer, touches 1 à 8 pour changer de phase, H pour masquer l'interface.",
@@ -754,6 +757,46 @@
         "q": "Le modèle dit ouvertement ce qu'il ne sait pas. Pourquoi une reconstitution devrait-elle montrer ses lacunes ?",
         "r": "Parce que sinon on prend pour une donnée ce qui est une hypothèse. Ici, par exemple, il n'existe pas d'étude publiée de la colonne de dépôt au-dessus du niveau de 79 dans les murs : l'épaisseur vient d'un seul secteur publié et est étendue au reste pour les besoins du dessin. Le dire pousse à chercher, pas à croire.",
         "fonte": "scheda «La colonna che nessuno ha studiato» · registro delle verifiche"
+      },
+      "pane": {
+        "q": "Le four et les meules sont vrais, le boulanger non. Pourquoi en sait-on plus sur une boutique que sur ceux qui y travaillaient ?",
+        "r": "<b>Ce que l’on sait :</b> quatre meules de pierre en file, un four et un pétrin, que Mau vit encore entier en 1886.<br><b>Ce que l’on suppose :</b> le visage, le vêtement et le geste du boulanger, et les mesures de la salle. La pierre reste ; d’une personne, on ne sait quelque chose que si quelqu’un l’a décrite ou représentée.",
+        "fonte": "scheda «Il panificio di Popidio Prisco» · Monteix et al. 2015 · Mau 1886"
+      },
+      "ancella": {
+        "q": "Coiffer était un métier. Pourquoi n’était-ce pas un choix pour la servante ?",
+        "r": "<b>Ce que l’on sait :</b> l’<em class=\"lat\">ornatrix</em> était une esclave : elle appartenait à la maîtresse ou au maître de maison. Les boucles hautes sur le front étaient la mode de ces années.<br><b>Ce que l’on suppose :</b> qui étaient ces deux femmes, et que la scène se passait justement dans cette pièce.",
+        "fonte": "scheda «L’acconciatura nel gineceo»"
+      },
+      "panni": {
+        "q": "La blanchisserie fut aménagée dans une maison. Quelle partie de l’atrium changea d’usage, et que devint-elle ?",
+        "r": "<b>Ce que l’on sait :</b> le bassin qui recueillait l’eau de pluie devint une grande cuve de lavage. Au fond se trouvaient les bacs de rinçage et les petits bassins où l’on foulait les étoffes avec les pieds.<br><b>Ce que l’on suppose :</b> le visage et le geste de la personne au travail, les mesures et l’emplacement de la presse.",
+        "fonte": "scheda «La lavanderia di Stefano» · <em>CIL</em> IV 7164, 7172"
+      },
+      "facciata": {
+        "q": "Sur la façade, Verecundus fit peindre les dieux et, au-dessous, les artisans au travail. Que disait-elle aux passants, et que nous dit-elle ?",
+        "r": "<b>Ce que l’on sait :</b> aux passants, elle montrait qui protégeait la boutique et ce qu’on y faisait. À nous, elle montre les feutriers au travail, et une inscription où ils demandent de voter pour Vettius Firmus.<br><b>Ce que l’on suppose :</b> tout l’intérieur. En 1912, la boutique ne fut fouillée qu’en partie : c’est pourquoi la façade est la meilleure preuve que nous ayons.",
+        "fonte": "scheda «L’officina di Verecondo, feltraio» · <em>CIL</em> IV 7838"
+      },
+      "mestiere": {
+        "q": "Verus était-il forgeron ou arpenteur ? Quel objet fait naître le doute ?",
+        "r": "<b>Ce que l’on sait :</b> on trouva ici une groma, l’instrument avec lequel les arpenteurs traçaient des lignes et des angles droits. La boutique est dite d’un forgeron ; la notice du musée appelle Verus arpenteur.<br><b>Ce que l’on suppose :</b> la forge, l’enclume et les outils que tu vois. Un objet dit ce qu’il y avait dans une pièce, pas toujours qui s’en servait.",
+        "fonte": "scheda «L’officina di Vero, fabbro» · Antiquarium di Boscoreale"
+      },
+      "proprietario": {
+        "q": "Cette boutique est dite « des Umbricii », une famille connue pour le garum. Pourquoi cela ne suffit-il pas pour dire qu’elle était à eux ?",
+        "r": "<b>Ce que l’on sait :</b> il y avait six dolia dans le jardin, et cinq gardaient des restes de sauce de poisson. Les inscriptions des amphores ne disent pas qui était le propriétaire.<br><b>Ce que l’on suppose :</b> le nom de la famille vient de la tradition. Une hypothèse répétée de nombreuses fois reste une hypothèse.",
+        "fonte": "scheda «La bottega del garum» · Curtis 1979"
+      },
+      "silenzio": {
+        "q": "Le magistrat parle, mais on n’entend qu’un murmure. Pourquoi le modèle ne lui fait-il rien dire ?",
+        "r": "<b>Ce que l’on sait :</b> les plus hauts magistrats étaient deux, les duoviri, élus par paire pour que l’un contrôle l’autre. Ils portaient la toge à bordure de pourpre.<br><b>Ce que l’on suppose :</b> qui était ce magistrat et à quoi ressemblait la tribune. Nous ne connaissons pas ses paroles : les inventer les ferait passer pour vraies.",
+        "fonte": "scheda «Il magistrato che parla nel foro»"
+      },
+      "monete": {
+        "q": "Dans un dolium du comptoir, on trouva 1385 pièces de bronze. Que peut-on dire, et que ne peut-on pas dire ?",
+        "r": "<b>Ce que l’on sait :</b> elles valaient environ 585 sesterces, et se trouvaient dans le dolium du milieu du bras est. Une affiche près de la porte nomme Placidus.<br><b>Ce que l’on suppose :</b> pourquoi elles étaient là. C’était peut-être la recette, ou des économies : la fiche ne le dit pas, et le modèle ne choisit pas.",
+        "fonte": "scheda «La caupona di Vetuzio Placido»"
       }
     }
   }

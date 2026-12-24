@@ -53,20 +53,24 @@
     document.getElementById('ercSottoVasca').click(); controlla('erc vasca');
     document.getElementById('ercBuried').click();
   } catch(e){ guai.push('ercolano: ' + e.message); }
-  // in classe: tutte le tappe del percorso lungo, alla lavagna e da studente
+  // in classe: il percorso lungo e la mattina, alla lavagna e da studente
   fatti.classe = 0;
   try {
-    P.vista('pompei');
+    P.vista('pompei'); P.fase(0);
+    // davanti a ogni persona ci si deve poter stare in piedi
+    for(const { id, vista } of P.percorsi.mattina.tappe) if(P.bloccato(...vista.da)) guai.push('classe: ' + id + ', la camera arriva dove non si passa');
     for(const modo of ['btnLavagna', 'btnStudente']){
       document.getElementById(modo).click();
-      document.querySelector('#clPercorsi [data-percorso="completo"]').click();
-      for(let i = 0; i < 30 && !document.getElementById('clNext').disabled; i++){
-        controlla('classe ' + document.getElementById('clPos').textContent);
-        if(!document.querySelector('.clQ')?.textContent.trim()) guai.push('classe: domanda vuota a ' + document.getElementById('clPos').textContent);
-        fatti.classe++;
-        document.getElementById('clNext').click();
+      for(const percorso of ['completo', 'mattina']){
+        document.querySelector('#clPercorsi [data-percorso="' + percorso + '"]').click();
+        for(let i = 0; i < 30 && !document.getElementById('clNext').disabled; i++){
+          controlla('classe ' + document.getElementById('clPos').textContent);
+          if(!document.querySelector('.clQ')?.textContent.trim()) guai.push('classe: domanda vuota a ' + document.getElementById('clPos').textContent);
+          fatti.classe++;
+          document.getElementById('clNext').click();
+        }
+        controlla('classe ultima tappa'); fatti.classe++;
       }
-      controlla('classe ultima tappa'); fatti.classe++;
     }
     document.getElementById('clEsci').click();
     if(document.body.classList.contains('classe-on')) guai.push('classe: non si esce');
