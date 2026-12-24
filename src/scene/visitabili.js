@@ -70,7 +70,7 @@ export function costruisci(b, block, tetti, tono, coppi){
   const f = b.tetto(x, z, 0).map(([cx, cz, w, d]) => [cx - w/2 + 0.12, cz - d/2 + 0.12, w - 0.24, d - 0.24]).filter(r => r[2] > 0.1 && r[3] > 0.1);
   const x0 = Math.min(...f.map(r => r[0])), z0 = Math.min(...f.map(r => r[1])), x1 = Math.max(...f.map(r => r[0] + r[2])), z1 = Math.max(...f.map(r => r[1] + r[3]));
   const pieno = f.reduce((q, r) => q + (r[2] + 0.24) * (r[3] + 0.24), 0) > 0.95 * (x1 - x0) * (z1 - z0);
-  for(const rett of pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f) tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true });
+  (pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f).forEach((rett, i) => tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true, oltre:i > 0 }));
 }
 
 const LONTANO = 30;                                 // unità: 120 m

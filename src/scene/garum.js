@@ -63,7 +63,7 @@ export const INGOMBRI = [
   [M, M, 5.8, SALA], [10.6, M, W - M, SALA], [11.0, SALA + M, W - M, PORTICO], [PONENTE + M, PORTICO + M, W - M, FONDO],   // le stanze chiuse
   [M, MURETTO.z0, 7.5, MURETTO.z1], [9.1, MURETTO.z0, PONENTE, MURETTO.z1],
   [M, LATRINA.z0, LATRINA.x1, FONDO],
-  [M, FONDO - 0.9, W - M, D - M].map((v, i) => i === 0 ? PORTA[0] - 0.1 : i === 2 ? PORTA[1] + 0.1 : v),                 // i gradini: ci si affaccia
+  [PORTA[0] - 0.1, FONDO - 0.9, PORTA[1] + 0.1, FONDO + M], [M, FONDO + M, W - M, D - M],                                // i gradini: ci si affaccia al cortile
   ...DOLIA.map(([x, z]) => attorno(x, z, 0.5)), attorno(1.35, 5.85, 0.5),
   attorno(LAVORANTE.x, LAVORANTE.z, 0.24),
   ...FICHI.map(([x, z, k]) => attorno(x, z, 0.16 * k)),
