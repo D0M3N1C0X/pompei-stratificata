@@ -241,11 +241,13 @@ export default {
       "studenteBreve": "Studente",
       "breve": "20 minuti",
       "completo": "50 minuti",
+      "mattina": "Una mattina",
       "posizione": "Tappa {i} di {n} · circa {m} minuti",
       "indietro": "Indietro",
       "avanti": "Avanti",
       "fine": "Fine",
       "riprendi": "Riprendi la tappa",
+      "leggi": "Leggi la scheda del luogo",
       "nascondiUI": "Nascondi l'interfaccia",
       "mostraUI": "Mostra l'interfaccia",
       "scheda": "Scheda da stampare",
@@ -265,7 +267,8 @@ export default {
       "stampa": "Stampa o salva in PDF",
       "schedaNota": "Le risposte e le fonti sono nel simulatore, modalità Lavagna:",
       "titolo_breve": "L'eruzione e il seppellimento",
-      "titolo_completo": "Sedici secoli, dall'eruzione al nome ritrovato"
+      "titolo_completo": "Sedici secoli, dall'eruzione al nome ritrovato",
+      "titolo_mattina": "Una mattina a Pompei, fra chi lavora"
     }
   },
   "epoche": [
@@ -697,6 +700,46 @@ export default {
   },
   "classe": {
     "domande": {
+      "pane": {
+        "q": "Il forno e le macine sono veri, il fornaio no. Perché di una bottega sappiamo più che di chi ci lavorava?",
+        "r": "<b>Si sa:</b> quattro macine di pietra in fila, un forno e un’impastatrice, che Mau vide ancora intera nel 1886.<br><b>Si ipotizza:</b> il volto, la veste e il gesto del fornaio, e le misure della sala. La pietra resta; di una persona sappiamo qualcosa solo se qualcuno l’ha descritta o raffigurata.",
+        "fonte": "scheda «Il panificio di Popidio Prisco» · Monteix et al. 2015 · Mau 1886"
+      },
+      "ancella": {
+        "q": "Pettinare era un mestiere. Perché per l’ancella non era una scelta?",
+        "r": "<b>Si sa:</b> l’<em class=\"lat\">ornatrix</em> era una schiava: apparteneva alla padrona o al padrone di casa. I ricci alti sulla fronte erano la moda di quegli anni.<br><b>Si ipotizza:</b> chi fossero queste due donne, e che la scena si svolgesse proprio in questa stanza.",
+        "fonte": "scheda «L’acconciatura nel gineceo»"
+      },
+      "panni": {
+        "q": "La lavanderia fu ricavata in una casa. Quale parte dell’atrio cambiò uso, e che cosa diventò?",
+        "r": "<b>Si sa:</b> la vasca che raccoglieva l’acqua piovana diventò una grande vasca di lavaggio. In fondo c’erano le vasche per risciacquare e le vaschette dove i panni si pestavano con i piedi.<br><b>Si ipotizza:</b> il volto e il gesto di chi lavora, le misure e il posto della pressa.",
+        "fonte": "scheda «La lavanderia di Stefano» · <em>CIL</em> IV 7164, 7172"
+      },
+      "facciata": {
+        "q": "Sulla facciata Verecondo fece dipingere gli dèi e, sotto, gli artigiani al lavoro. Che cosa diceva ai passanti, e che cosa dice a noi?",
+        "r": "<b>Si sa:</b> ai passanti mostrava chi proteggeva la bottega e che cosa vi si faceva. A noi mostra i feltrai al lavoro, e una scritta con cui chiedono il voto per Vettio Firmo.<br><b>Si ipotizza:</b> tutto l’interno. Nel 1912 la bottega fu scavata solo in parte: per questo la facciata è la prova migliore che abbiamo.",
+        "fonte": "scheda «L’officina di Verecondo, feltraio» · <em>CIL</em> IV 7838"
+      },
+      "mestiere": {
+        "q": "Vero era un fabbro o un agrimensore? Quale oggetto fa nascere il dubbio?",
+        "r": "<b>Si sa:</b> qui si trovò una groma, lo strumento con cui gli agrimensori tracciavano linee e angoli retti. La bottega è detta di un fabbro; la scheda del museo chiama Vero agrimensore.<br><b>Si ipotizza:</b> la fucina, l’incudine e gli attrezzi che vedi. Un oggetto dice che cosa c’era in una stanza, non sempre chi lo usava.",
+        "fonte": "scheda «L’officina di Vero, fabbro» · Antiquarium di Boscoreale"
+      },
+      "proprietario": {
+        "q": "Questa bottega è detta «degli Umbricii», una famiglia nota per il garum. Perché non basta per dire che era loro?",
+        "r": "<b>Si sa:</b> nel giardino c’erano sei dolia, e cinque conservavano resti di salsa di pesce. Le scritte sulle anfore non dicono chi fosse il proprietario.<br><b>Si ipotizza:</b> il nome della famiglia viene dalla tradizione. Un’ipotesi ripetuta molte volte resta un’ipotesi.",
+        "fonte": "scheda «La bottega del garum» · Curtis 1979"
+      },
+      "silenzio": {
+        "q": "Il magistrato parla, ma si sente solo un brusio. Perché il modello non gli fa dire nulla?",
+        "r": "<b>Si sa:</b> i magistrati più alti erano due, i duoviri, eletti in coppia perché l’uno controllasse l’altro. Portavano la toga con il bordo di porpora.<br><b>Si ipotizza:</b> chi fosse questo magistrato e com’era fatto il podio. Le sue parole non le conosciamo: inventarle le farebbe sembrare vere.",
+        "fonte": "scheda «Il magistrato che parla nel foro»"
+      },
+      "monete": {
+        "q": "In un dolio del bancone si trovarono 1385 monete di bronzo. Che cosa possiamo dire, e che cosa no?",
+        "r": "<b>Si sa:</b> valevano circa 585 sesterzi, ed erano nel dolio di mezzo del braccio a levante. Un manifesto accanto alla porta nomina Placido.<br><b>Si ipotizza:</b> perché fossero lì. Potevano essere l’incasso o un risparmio: la scheda non lo dice, e il modello non sceglie.",
+        "fonte": "scheda «La caupona di Vetuzio Placido»"
+      },
       "nube": {
         "q": "Plinio scrive a che ora comincia l'eruzione, ma sul mese le fonti non sono d'accordo. Perché l'ora è più sicura del mese?",
         "r": "L'ora settima romana è la prima dopo mezzogiorno in ogni stagione, ed è scritta da un testimone. Il mese invece è controverso: i manoscritti di Plinio divergono, Cassio Dione parla della fine dell'estate e un'iscrizione a carboncino trovata nel 2018 ha riaperto il dibattito. Il modello non sceglie: dichiara la data controversa.",

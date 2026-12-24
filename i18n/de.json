@@ -219,11 +219,13 @@
       "studenteBreve": "Schüler/in",
       "breve": "20 Minuten",
       "completo": "50 Minuten",
+      "mattina": "Ein Morgen",
       "posizione": "Station {i} von {n} · etwa {m} Minuten",
       "indietro": "Zurück",
       "avanti": "Weiter",
       "fine": "Ende",
       "riprendi": "Zurück zur Station",
+      "leggi": "Karte zu diesem Ort lesen",
       "nascondiUI": "Oberfläche ausblenden",
       "mostraUI": "Oberfläche einblenden",
       "scheda": "Arbeitsblatt zum Drucken",
@@ -243,7 +245,8 @@
       "stampa": "Drucken oder als PDF sichern",
       "schedaNota": "Antworten und Quellen stehen im Simulator, Modus Tafel:",
       "titolo_breve": "Der Ausbruch und die Verschüttung",
-      "titolo_completo": "Sechzehn Jahrhunderte, vom Ausbruch bis zum wiedergefundenen Namen"
+      "titolo_completo": "Sechzehn Jahrhunderte, vom Ausbruch bis zum wiedergefundenen Namen",
+      "titolo_mattina": "Ein Morgen in Pompeji, unter arbeitenden Menschen"
     },
     "a11y": {
       "scena": "Begehbares 3D-Modell von Pompeji und Herculaneum. Pfeiltasten oder W A S D zum Bewegen, Tasten 1 bis 8 zum Wechseln der Phase, H blendet die Oberfläche aus.",
@@ -754,6 +757,46 @@
         "q": "Das Modell sagt offen, was es nicht weiß. Warum sollte eine Rekonstruktion ihre Lücken zeigen?",
         "r": "Weil man sonst eine Hypothese für eine Tatsache hält. Hier gibt es zum Beispiel keine veröffentlichte Studie der Ablagerungssäule über dem Niveau von 79 innerhalb der Mauern: Die Mächtigkeit stammt aus einem einzigen veröffentlichten Bereich und wird für die Zeichnung auf den Rest übertragen. Das zu sagen regt zum Suchen an, nicht zum Glauben.",
         "fonte": "scheda «La colonna che nessuno ha studiato» · registro delle verifiche"
+      },
+      "pane": {
+        "q": "Der Ofen und die Mühlen sind echt, der Bäcker nicht. Warum wissen wir über einen Laden mehr als über die Menschen, die dort arbeiteten?",
+        "r": "<b>Was man weiß:</b> vier Steinmühlen in einer Reihe, ein Ofen und eine Knetmaschine, die Mau 1886 noch ganz sah.<br><b>Was man vermutet:</b> Gesicht, Kleidung und Handgriff des Bäckers sowie die Maße des Raums. Stein bleibt; von einem Menschen wissen wir nur dann etwas, wenn ihn jemand beschrieben oder abgebildet hat.",
+        "fonte": "scheda «Il panificio di Popidio Prisco» · Monteix et al. 2015 · Mau 1886"
+      },
+      "ancella": {
+        "q": "Frisieren war ein Beruf. Warum war er für die Dienerin keine freie Wahl?",
+        "r": "<b>Was man weiß:</b> die <em class=\"lat\">ornatrix</em> war eine Sklavin: Sie gehörte der Hausherrin oder dem Hausherrn. Hohe Locken über der Stirn waren die Mode jener Jahre.<br><b>Was man vermutet:</b> wer diese beiden Frauen waren und dass die Szene gerade in diesem Raum stattfand.",
+        "fonte": "scheda «L’acconciatura nel gineceo»"
+      },
+      "panni": {
+        "q": "Die Wäscherei wurde in einem Wohnhaus eingerichtet. Welcher Teil des Atriums bekam eine neue Aufgabe, und was wurde daraus?",
+        "r": "<b>Was man weiß:</b> das Becken für das Regenwasser wurde zu einem großen Waschbecken. Hinten lagen die Spülbecken und die kleinen Becken, in denen man die Stoffe mit den Füßen walkte.<br><b>Was man vermutet:</b> Gesicht und Bewegung der arbeitenden Person, die Maße und der Platz der Presse.",
+        "fonte": "scheda «La lavanderia di Stefano» · <em>CIL</em> IV 7164, 7172"
+      },
+      "facciata": {
+        "q": "Verecundus ließ auf die Fassade die Götter malen und darunter die Handwerker bei der Arbeit. Was sagte das den Vorübergehenden, und was sagt es uns?",
+        "r": "<b>Was man weiß:</b> den Vorübergehenden zeigte es, wer den Laden schützte und was dort gemacht wurde. Uns zeigt es die Filzmacher bei der Arbeit und eine Aufschrift, mit der sie um Stimmen für Vettius Firmus bitten.<br><b>Was man vermutet:</b> der ganze Innenraum. 1912 wurde der Laden nur teilweise ausgegraben: Deshalb ist die Fassade der beste Beleg, den wir haben.",
+        "fonte": "scheda «L’officina di Verecondo, feltraio» · <em>CIL</em> IV 7838"
+      },
+      "mestiere": {
+        "q": "War Verus Schmied oder Landvermesser? Welcher Gegenstand weckt den Zweifel?",
+        "r": "<b>Was man weiß:</b> hier fand man eine Groma, das Gerät, mit dem Landvermesser Linien und rechte Winkel absteckten. Der Laden gilt als Schmiede; die Beschriftung des Museums nennt Verus Landvermesser.<br><b>Was man vermutet:</b> die Esse, der Amboss und die Werkzeuge, die du siehst. Ein Gegenstand sagt, was in einem Raum war, nicht immer, wer ihn benutzte.",
+        "fonte": "scheda «L’officina di Vero, fabbro» · Antiquarium di Boscoreale"
+      },
+      "proprietario": {
+        "q": "Dieser Laden heißt „der Umbricier“, nach einer für Garum bekannten Familie. Warum reicht das nicht, um zu sagen, dass er ihr gehörte?",
+        "r": "<b>Was man weiß:</b> im Garten standen sechs Dolia, und fünf enthielten noch Reste von Fischsauce. Die Aufschriften der Amphoren sagen nicht, wer der Eigentümer war.<br><b>Was man vermutet:</b> der Name der Familie stammt aus der Überlieferung. Eine oft wiederholte Hypothese bleibt eine Hypothese.",
+        "fonte": "scheda «La bottega del garum» · Curtis 1979"
+      },
+      "silenzio": {
+        "q": "Der Magistrat spricht, aber man hört nur ein Murmeln. Warum lässt das Modell ihn nichts sagen?",
+        "r": "<b>Was man weiß:</b> die höchsten Beamten waren zwei, die Duoviri, als Paar gewählt, damit einer den anderen kontrollierte. Sie trugen die Toga mit Purpursaum.<br><b>Was man vermutet:</b> wer dieser Magistrat war und wie die Rednertribüne aussah. Seine Worte kennen wir nicht: Erfundene Worte würden wie echte wirken.",
+        "fonte": "scheda «Il magistrato che parla nel foro»"
+      },
+      "monete": {
+        "q": "In einem Dolium der Theke fand man 1385 Bronzemünzen. Was können wir sagen, und was nicht?",
+        "r": "<b>Was man weiß:</b> sie waren etwa 585 Sesterzen wert und lagen im mittleren Dolium des östlichen Arms. Ein Aufruf neben der Tür nennt Placidus.<br><b>Was man vermutet:</b> warum sie dort lagen. Es konnten Einnahmen oder Ersparnisse sein: Die Karte sagt es nicht, und das Modell legt sich nicht fest.",
+        "fonte": "scheda «La caupona di Vetuzio Placido»"
       }
     }
   }

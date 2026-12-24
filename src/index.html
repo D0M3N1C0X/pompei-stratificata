@@ -414,6 +414,7 @@
   #clPercorsi{display:flex;gap:.3rem}
   #clPercorsi .tourBtn{min-height:2.3rem;padding:.3rem .65rem;font-size:.9rem}
   #clTappa{display:flex;flex-direction:column;gap:.1rem}
+  #clLeggi{align-self:flex-start}
   #clPos{font-family:var(--mono);font-size:.82rem;letter-spacing:.06em;color:var(--ink-soft)}
   #clNome{font-size:1.1rem;font-weight:650}
   #clDomande{display:flex;flex-direction:column;gap:.7rem}
@@ -1036,9 +1037,11 @@ body.erc-on #crosshair{ display:block !important; }
     <div id="clPercorsi" role="group">
       <button class="tourBtn" data-percorso="breve" data-i18n="ui.classe.breve">20 minuti</button>
       <button class="tourBtn" data-percorso="completo" data-i18n="ui.classe.completo">50 minuti</button>
+      <button class="tourBtn" data-percorso="mattina" data-i18n="ui.classe.mattina">Una mattina</button>
     </div>
   </div>
-  <div id="clTappa"><span id="clPos"></span><b id="clNome"></b></div>
+  <div id="clTappa"><span id="clPos"></span><b id="clNome"></b>
+    <button class="clLink" id="clLeggi" data-i18n="ui.classe.leggi" hidden>Leggi la scheda del luogo</button></div>
   <div id="clDomande"></div>
   <div id="clNav">
     <button class="tourBtn" id="clPrev" data-i18n="ui.classe.indietro">Indietro</button>
