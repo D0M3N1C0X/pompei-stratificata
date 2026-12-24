@@ -103,6 +103,25 @@
       }
     },
     {
+      "id": "feltro",
+      "livello": "ipotesi",
+      "aggiornata": "2026-12-24",
+      "titolo": {
+        "it": "L'officina di Verecondo (IX.7.5-7) e il feltraio",
+        "en": "The workshop of Verecundus (IX.7.5-7) and the felt-maker"
+      },
+      "testo": {
+        "it": "Dalle fonti (pompeiiinpictures.com, IX.7.5-7, con Della Corte 1965 e Varone e Stefani 2009): la bottega sul lato nord di Via dell'Abbondanza e la porta di casa accanto; a levante dell'ingresso Venere su una quadriga tirata da elefanti e sotto i feltrai al lavoro, con <em>CIL</em> IV 7838 e il nome di Verecondo; a ponente Mercurio che esce da un tempietto con la borsa e sotto la donna al banco con il cliente, con <em>CIL</em> IV 7842 e 7843. <strong>Ipotesi</strong>: tutto l'interno, perché nel 1912 si scavò solo in parte (banchi, focolare con il paiolo, scaffali, feltri, cappelli, stanza dietro); il lotto di 10 × 12 m, preso da una casa del generatore, e tutte le misure. Le pitture sono rifatte a grandi linee, disegno: composizione e colori non sono una copia. Il feltraio è una figura di Blender (<code>strumenti/blender/protagonisti.py</code>; corpo, pelle e capelli MakeHuman, CC0): volto, corporatura e tunica sono ipotesi, il gesto di far rotolare la lana pressata è scritto a mano, regia.",
+        "en": "From the sources (pompeiiinpictures.com, IX.7.5-7, with Della Corte 1965 and Varone and Stefani 2009): the shop on the north side of Via dell'Abbondanza and the house door beside it; east of the entrance Venus on a quadriga drawn by elephants and below her the felt-makers at work, with <em>CIL</em> IV 7838 and the name of Verecundus; to the west Mercury coming out of a small temple with his purse and below him the woman at the bench with the customer, with <em>CIL</em> IV 7842 and 7843. <strong>Hypothesis</strong>: the whole interior, because in 1912 it was only partly excavated (benches, hearth with the cauldron, shelves, felts, hats, back room); the 10 × 12 m plot, taken from a house of the generator, and all the measurements. The paintings are redrawn in broad outline, design: composition and colours are not a copy. The felt-maker is a Blender figure (<code>strumenti/blender/protagonisti.py</code>; MakeHuman body, skin and hair, CC0): face, build and tunic are hypotheses, the gesture of rolling the pressed wool is written by hand, staging."
+      },
+      "codice": {
+        "src/scene/feltro.js": {
+          "ipotesi": 1,
+          "disegno": 1
+        }
+      }
+    },
+    {
       "id": "oratore",
       "livello": "ipotesi",
       "aggiornata": "2026-12-23",
