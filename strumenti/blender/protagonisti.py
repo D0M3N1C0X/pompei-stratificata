@@ -1,9 +1,9 @@
 # =====================================================================
 # I PROTAGONISTI: poche figure molto curate, per i punti dove ci si ferma.
 #
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato|matrona|ancella|padre|bambino|lavorante [--uscita cartella]
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|magistrato|matrona|ancella|padre|bambino|lavorante|feltraio [--uscita cartella]
 #   python protagonisti.py magistrato --toga [--uscita cartella]
-#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|matrona|ancella|padre|bambino|lavorante [--uscita cartella] --finitura
+#   python protagonisti.py fornaio|oste|cliente|fullone|fabbro|matrona|ancella|padre|bambino|lavorante|feltraio [--uscita cartella] --finitura
 #
 # Gira con il modulo bpy (pip install bpy) o dentro Blender. Serve MPFB
 # (https://github.com/makehumancommunity/mpfb2) e il pacchetto CC0
@@ -106,6 +106,14 @@ CHI = {
                'head/head-square': 0.6, 'chin/chin-width-incr': 0.4, 'nose/nose-hump-incr': 0.4, 'forehead/forehead-scale-vert-decr': 0.2},
         pelle='old_caucasian_male', tinta=(0.70, 0.56, 0.46), capelli='short04', col_capelli=(0.10, 0.08, 0.065),
         sopracciglia='eyebrow009', barba=True, lana=(112, 100, 86), orlo=0.48, largo=0.78, gesto='martella'),
+    'feltraio': dict(
+        macro={'gender': 1.0, 'age': 0.83, 'muscle': 0.56, 'weight': 0.66, 'proportions': 0.46, 'height': 0.40,
+               'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.90, 'african': 0.06, 'asian': 0.04}},
+        volto={'nose/nose-hump-incr': 0.6, 'nose/nose-volume-incr': 0.25, 'head/head-rectangular': 0.4, 'chin/chin-prominent-incr': 0.25,
+               'expression/units/caucasian/eyebrows-left-up': 0.2, 'expression/units/caucasian/eyebrows-right-up': 0.2,
+               'eyes/l-eye-bag-incr': 0.35, 'eyes/r-eye-bag-incr': 0.35},
+        pelle='old_caucasian_male', tinta=(0.77, 0.64, 0.54), capelli='short02', col_capelli=(0.21, 0.18, 0.155), stempia=0.04,
+        barba=True, sopracciglia='eyebrow009', lana=(140, 78, 58), orlo=0.46, largo=0.78, gesto='feltra'),
     'lavorante': dict(
         macro={'gender': 1.0, 'age': 0.68, 'muscle': 0.66, 'weight': 0.46, 'proportions': 0.48, 'height': 0.42,
                'cupsize': 0.5, 'firmness': 0.5, 'race': {'caucasian': 0.70, 'african': 0.24, 'asian': 0.06}},
@@ -1169,6 +1177,22 @@ def martella(rig, base):
     anima(rig, 'martella', durata, in_posa, passo=1)
 
 
+def feltra(rig, base):
+    """Il feltraio fa rotolare la lana pressata sul banco: cinque andate e
+    ritorni, poi preme, si raddrizza e guarda la strada. Scritto a mano
+    [regia]. Il rotolo lo muove src/scene/feltro.js, con gli stessi numeri (ROTOLO)."""
+    durata, giro, giri, corsa, r, piano = 9.6, 1.2, 5, 0.065, 0.052, 0.866; fine = giro * giri
+    def in_posa(k):
+        sec = k * durata; m = smooth(0, 0.5, sec) * (1 - smooth(fine - 0.5, fine, sec)); d = corsa * math.sin(2 * math.pi * sec / giro) * m
+        pausa = smooth(fine + 0.3, fine + 1.2, sec) * (1 - smooth(durata - 1.0, durata, sec)); u = d / corsa
+        rig.pose.bones['pelvis'].matrix = Matrix.Translation((0, -0.02 - 0.012 * u, -0.008)) @ rig.pose.bones['pelvis'].matrix; bpy.context.view_layer.update()
+        busto(rig, k, 19 + 4 * u - 8 * pausa, (15 - 24 * pausa, -24 * pausa), 0); piedi(rig)
+        for l, s in (('l', 1), ('r', -1)):                        # la mano va il doppio del rotolo, che rotola senza strisciare
+            braccio(rig, l, s, (s * 0.145, -0.50 - 2 * d + 0.105, piano + 2 * r + 0.034), (s * 0.85, 0.45, -0.35))
+            orienta_mano(rig, l, (-s * 0.12, -1, -0.10), s); chiudi(rig, l, s, 9 + 5 * abs(u), 5)
+    anima(rig, 'feltra', durata, in_posa)
+
+
 # il dolio, nel sistema del lavorante (che guarda −y): lo stesso di DOLIO in
 # src/scene/garum.js. PERNO: dove la pertica passa per la bocca
 DOLIO = Vector((0.0, -0.84, 0.0)); PERNO = Vector((0.0, -0.70, 1.00))
@@ -1497,11 +1521,12 @@ if __name__ == '__main__':
         collega_normali(base.data.materials[0], cuoci(base, 'NORMAL', 1024))
         if manto: calcei(rig, base)
         elif not sp.get('scalzo'): sandali(rig, base)
-        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'rimesta': rimesta, 'martella': martella, 'parla': parla, 'specchio': specchio, 'pettina': pettina, 'fugge': lambda r, b: fugge(r, b, arg[0])}[g](rig, base)
+        g = sp['gesto']; {'impasta': impasta, 'versa': versa, 'attende': attende, 'pesta': pesta, 'rimesta': rimesta, 'feltra': feltra, 'martella': martella, 'parla': parla, 'specchio': specchio, 'pettina': pettina, 'fugge': lambda r, b: fugge(r, b, arg[0])}[g](rig, base)
         esporta(rig, os.path.join(usc, arg[0] + '.glb'), 1 if g in ('martella', 'fugge') else 2)
         sc = bpy.context.scene; n = sc.frame_end
         if g == 'specchio': sgabello()
         elif g == 'rimesta': dolio()
+        elif g == 'feltra': banco(0.86, False); bpy.ops.mesh.primitive_cylinder_add(radius=0.052, depth=0.62, location=(0, -0.50, 0.918), rotation=(0, math.pi / 2, 0))
         elif g not in ('pesta', 'martella', 'parla', 'pettina', 'fugge'): banco(0.86 if g == 'impasta' else 0.95, g == 'impasta')
         sc.frame_set({'impasta': 21, 'versa': int(n * 0.33), 'parla': 50}.get(g, int(n * 0.5))); foto(os.path.join(usc, 'gesto.png'), (1.75, -2.75, 1.75), (0, -0.22, 0.98), 640, 760, 24, 62)
         foto(os.path.join(usc, 'mani.png'), (0.75, -1.45, 1.42), (0, -0.42, 0.95), 640, 480, 24, 62)

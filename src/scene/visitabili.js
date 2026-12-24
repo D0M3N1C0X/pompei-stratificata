@@ -6,6 +6,9 @@
    resto della città non cambia. Qui c'è tutto quello che app.js deve sapere
    di loro; com'è fatta ciascuna sta nel suo modulo, insieme alle fonti.
 
+   Le misure di ogni modulo partono dalla strada. Per le botteghe sul lato
+   nord della via (girata) la casa si gira di mezzo giro: qui e in nessun altro posto.
+
    I tetti [ipotesi] sono fino a quattro falde per bottega (scene/tetti.js).
    ===================================================================== */
 import * as panificio from './panificio.js';
@@ -13,6 +16,7 @@ import * as caupona from './caupona.js';
 import * as fullonica from './fullonica.js';
 import * as officina from './officina.js';
 import * as garum from './garum.js';
+import * as feltro from './feltro.js';
 import { creaProtagonista } from './protagonisti.js';
 import fornaioUrl from '../assets/protagonisti/fornaio.glb?url';
 import osteUrl from '../assets/protagonisti/oste.glb?url';
@@ -20,6 +24,7 @@ import clienteUrl from '../assets/protagonisti/cliente.glb?url';
 import fulloneUrl from '../assets/protagonisti/fullone.glb?url';
 import fabbroUrl from '../assets/protagonisti/fabbro.glb?url';
 import lavoranteUrl from '../assets/protagonisti/lavorante.glb?url';
+import feltraioUrl from '../assets/protagonisti/feltraio.glb?url';
 
 const M = 1/4;                          // unità della scena per metro
 
@@ -48,8 +53,16 @@ const ELENCO = [
     persone:[{ url:fabbroUrl, posto:officina.FABBRO, verso:Math.PI }] },
   { id:'garum', lotto:[53.36, 15.08, 4, 6], modulo:garum, crea:garum.creaGarum, sopra:[8.2, 0.5], fuori:0,
     tetto:falde(garum.TETTI),
-    persone:[{ url:lavoranteUrl, posto:garum.LAVORANTE, verso:Math.PI/2 }] }
+    persone:[{ url:lavoranteUrl, posto:garum.LAVORANTE, verso:Math.PI/2 }] },
+  { id:'feltro', lotto:[-4.84, 9.918, 2.5, 3], girata:true, modulo:feltro, crea:feltro.creaFeltro, sopra:[6.2, 0.65], fuori:0,
+    tetto:falde(feltro.TETTI),
+    persone:[{ url:feltraioUrl, posto:feltro.FELTRAIO, verso:Math.PI }] }
 ];
+
+/** Un rettangolo del modulo, in metri, nella scena: [x0, z0, x1, z1]. */
+export function nellaScena({ girata, casa:[x, z, w, d] }, [a, c, e, f]){
+  return girata ? [x + w - e*M, z + d - f*M, x + w - a*M, z + d - c*M] : [x + a*M, z + c*M, x + e*M, z + f*M];
+}
 
 /** Le botteghe con la loro casa, cercata fra quelle del generatore. */
 export function trovaBotteghe(case_){
@@ -64,10 +77,12 @@ export function trovaBotteghe(case_){
 /** I muri e il tetto nel modello della città. */
 export function costruisci(b, block, tetti, tono, coppi){
   const [x, z] = b.casa;
-  for(const [a, c, e, f] of b.modulo.MURI) block(x + (a+e)*M/2, 0, z + (c+f)*M/2, (e-a)*M, 1, (f-c)*M, tono);
-  block(x + b.sopra[0]*M, 0.72, z + 0.05, b.sopra[1], 0.28, 0.1, tono);
+  for(const m of b.modulo.MURI){ const [x0, z0, x1, z1] = nellaScena(b, m); block((x0 + x1)/2, 0, (z0 + z1)/2, x1 - x0, 1, z1 - z0, tono); }
+  const s = nellaScena(b, [b.sopra[0], 0.2, b.sopra[0], 0.2]);
+  block(s[0], 0.72, s[1], b.sopra[1], 0.28, 0.1, tono);
   // le falde che coprono tutto il lotto fanno un tetto solo; con un cortile, ognuna il suo
-  const f = b.tetto(x, z, 0).map(([cx, cz, w, d]) => [cx - w/2 + 0.12, cz - d/2 + 0.12, w - 0.24, d - 0.24]).filter(r => r[2] > 0.1 && r[3] > 0.1);
+  const gira = ([cx, cz, w, d]) => b.girata ? [2*x + b.casa[2] - cx, 2*z + b.casa[3] - cz, w, d] : [cx, cz, w, d];
+  const f = b.tetto(x, z, 0).map(gira).map(([cx, cz, w, d]) => [cx - w/2 + 0.12, cz - d/2 + 0.12, w - 0.24, d - 0.24]).filter(r => r[2] > 0.1 && r[3] > 0.1);
   const x0 = Math.min(...f.map(r => r[0])), z0 = Math.min(...f.map(r => r[1])), x1 = Math.max(...f.map(r => r[0] + r[2])), z1 = Math.max(...f.map(r => r[1] + r[3]));
   const pieno = f.reduce((q, r) => q + (r[2] + 0.24) * (r[3] + 0.24), 0) > 0.95 * (x1 - x0) * (z1 - z0);
   (pieno ? [[x0, z0, x1 - x0, z1 - z0]] : f).forEach((rett, i) => tetti.push({ rett, y0:1.0, colore:coppi, padiglione:true, oltre:i > 0 }));
@@ -78,15 +93,18 @@ const LONTANO = 30;                                 // unità: 120 m
 /** Dove non si passa, nel formato di MURI_INTERNI (app.js). */
 export function collisioni(b){
   const [x, z, w, d] = b.casa;
-  return { x0:x, z0:z - b.fuori, x1:x + w, z1:z + d,
-    rects:b.modulo.INGOMBRI.map(([a, c, e, f]) => ({ x0:x + a*M, z0:z + c*M, x1:x + e*M, z1:z + f*M })) };
+  return { x0:x, z0:z - (b.girata ? 0 : b.fuori), x1:x + w, z1:z + d + (b.girata ? b.fuori : 0),
+    rects:b.modulo.INGOMBRI.map(r => { const [x0, z0, x1, z1] = nellaScena(b, r); return { x0, z0, x1, z1 }; }) };
 }
 
 /** L'interno e chi ci lavora. */
 export function arreda(b, clip){
-  const [x, z] = b.casa, sala = b.crea(x, z, M, clip);
-  const persone = b.persone.map(p => creaProtagonista({ url:p.url, scala:M, verso:p.verso, clip,
-    posto:[x + p.posto.x*M, (p.posto.y || 0)*M, z + p.posto.z*M] }));
+  const [x, z, w, d] = b.casa, sala = b.girata ? b.crea(x + w, z + d, M, clip) : b.crea(x, z, M, clip);
+  if(b.girata) sala.gruppo.rotation.y = Math.PI;
+  const persone = b.persone.map(p => {
+    const [px, pz] = nellaScena(b, [p.posto.x, p.posto.z, p.posto.x, p.posto.z]);
+    return creaProtagonista({ url:p.url, scala:M, verso:p.verso + (b.girata ? Math.PI : 0), clip, posto:[px, (p.posto.y || 0)*M, pz] });
+  });
   return {
     id:b.id, sala, gruppi:[sala.gruppo, ...persone.map(p => p.gruppo)],
     /** @returns {number} se c'è stato un colpo di martello, quanto è vicino (0–1) */
