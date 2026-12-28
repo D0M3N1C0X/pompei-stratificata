@@ -14,9 +14,10 @@
       cuoce l'occlusione del suolo in src/assets/luce/ao-suolo.webp e .json;
    4. poi va rifatta la build, perché la texture entra nel file.
 
-   Va rilanciata quando cambia la città: case, monumenti, tetti. Nel
-   settembre-novembre 2026 la cottura a 2048 px con 128 campioni richiede
-   meno di un minuto su quattro processori.
+   Va rilanciata quando cambia la città: case, monumenti, tetti. L'ultima
+   volta (28 dicembre 2026, con i tetti a falde e le botteghe aperte) la
+   cottura a 2048 px con 128 campioni ha richiesto poco più di un minuto su
+   quattro processori.
 
    Stesso pilotaggio di prova-avvio.mjs: protocollo DevTools, niente
    dipendenze.
