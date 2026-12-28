@@ -13,6 +13,7 @@
       volo, L le etichette, Esc chiude la scheda e la presentazione;
    3. il tour dall'inizio alla fine, la presentazione e il suo Esc;
    4. il cammino: con W il giocatore avanza e non finisce dentro un muro;
+      gli oggetti in strada lo fermano solo quando si vedono;
    5. le tre case con gli interni: dalla strada, con la regola vera del
       passo, si deve raggiungere quasi tutto lo spazio libero dentro i muri.
       Fino al 6 novembre 2026 nel Menandro ne restava chiuso l'8%: il passo
@@ -130,6 +131,19 @@
   } catch(e){ guai.push('cammino: ' + e.message); }
 
   tappa('cammino');
+  // gli oggetti in strada: fermano chi cammina quando si vedono, e chi ci si
+  // trova addosso ne esce
+  try {
+    const oggetti = P.oggetti(), centro = o => [(o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2];
+    const passano = oggetti.filter(o => !P.bloccato(...centro(o)));
+    if(!oggetti.length || passano.length) guai.push(`oggetti: ${passano.length} su ${oggetti.length} si attraversano (${passano[0]?.tipo})`);
+    const carro = oggetti.find(o => o.tipo === 'carro'), [cx, cz] = centro(carro);
+    if(P.muovi(cx, cz, 0.05, 0)[0] === cx) guai.push('oggetti: chi si trova addosso a un carro non ne esce');
+    P.fase(6); passi(400);
+    if(P.bloccato(cx, cz)) guai.push('oggetti: oggi un carro che non si vede ferma il passo');
+    P.fase(0); passi(400);
+  } catch(e){ guai.push('oggetti: ' + e.message); }
+
   // 5. le case con gli interni. Prima: il passo vero (P.muovi) usa la stessa
   //    regola di P.bloccato, su duemila passi a caso vicino ai muri; poi,
   //    con quella regola, dalla strada si deve arrivare in tutte le stanze.

@@ -89,16 +89,44 @@ export function carriFermi(strade, incroci, dentro){
       const t = d + caso(ax + az + k * 5) * 10, lato = caso(az + k * 3 + 1) < 0.5 ? -1 : 1, o = lato * (s.w / 2 - 0.25);
       const x = ax + ux * t - uz * o, z = az + uz * t + ux * o;
       if(t > L - 4 || !dentro(x, z) || incroci.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 4.5)) continue;
-      out.push({ tipo:'carro', x, z, y:-s.hh, giro:Math.atan2(-uz, ux) + (caso(k + ax) < 0.5 ? Math.PI : 0), lungoX:Math.abs(ux) > Math.abs(uz) });
+      out.push({ tipo:'carro', x, z, y:-s.hh, giro:Math.atan2(-uz, ux) + (caso(k + ax) < 0.5 ? Math.PI : 0) });
     }
   }
   return out;
 }
-/** Dove non si passa: i carri, nel formato di MURI_INTERNI (app.js). */
-export const collisioniCarri = carri => carri.map(({ x, z, lungoX }) => {
-  const a = lungoX ? 0.45 : 0.22, b = lungoX ? 0.22 : 0.45, r = { x0:x - a, x1:x + a, z0:z - b, z1:z + b };
-  return { ...r, rects:[r] };
-});
+/* Quanto occupa a terra ogni oggetto, in metri: [x0, z0, x1, z1] del modello.
+   Il timone del carro resta fuori: si scavalca. */
+export const INGOMBRO = {
+  anfore:[-0.69, -0.58, 0.72, 0], ceste:[-0.6, -0.66, 0.94, 0], panca:[-0.75, -0.44, 0.75, 0],
+  carro:[-1.25, -0.88, 1.25, 0.88], fontana:[-0.8, -0.95, 0.8, 0.6]
+};
+/** Il rettangolo a terra di un oggetto, in unità della scena. */
+export function aTerra({ tipo, x, z, giro }){
+  const [a, b, c, d] = INGOMBRO[tipo], cos = Math.cos(giro) * M, sin = Math.sin(giro) * M;
+  const px = [], pz = [];
+  for(const u of [a, c]) for(const v of [b, d]){ px.push(x + u * cos + v * sin); pz.push(z - u * sin + v * cos); }
+  return { x0:Math.min(...px), z0:Math.min(...pz), x1:Math.max(...px), z1:Math.max(...pz) };
+}
+/**
+ * Dove non si passa. Un controllo a parte da quello dei muri (MURI_TUTTI in
+ * app.js): gli oggetti ci sono solo in certe epoche, e stanno a ridosso delle case.
+ * @param {{ tipo:string, x:number, z:number, giro:number }[]} oggetti
+ */
+export function creaIngombri(oggetti){
+  const LATO = 4, MASSIMO = 0.2, celle = new Map(), k = (i, j) => i * 4096 + j;
+  for(const o of oggetti){
+    const r = { ...aTerra(o), resta:o.tipo === 'fontana' };
+    for(let i = Math.floor((r.x0 - MASSIMO) / LATO); i <= Math.floor((r.x1 + MASSIMO) / LATO); i++)
+      for(let j = Math.floor((r.z0 - MASSIMO) / LATO); j <= Math.floor((r.z1 + MASSIMO) / LATO); j++)
+        celle.set(k(i, j), [...celle.get(k(i, j)) || [], r]);
+  }
+  /** Il corpo, un cerchio di questo raggio (fino a 0,2), tocca un oggetto? Fuori dalla vigilia restano le fontane. */
+  return (x, z, raggio, vigilia) => (celle.get(k(Math.floor(x / LATO), Math.floor(z / LATO))) || []).some(r => {
+    if(!vigilia && !r.resta) return false;
+    const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1);
+    return dx * dx + dz * dz < raggio * raggio;
+  });
+}
 
 export function creaArredi(oggetti, clip){
   const gruppo = new Group(); gruppo.name = 'arredi della strada';

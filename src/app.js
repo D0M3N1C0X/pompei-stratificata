@@ -53,7 +53,7 @@ import { caricaFigure, caricaAnimali } from './scene/figure.js';
 import { arreda, collisioni, costruisci, trovaBotteghe } from './scene/visitabili.js';
 import { banconi, collisioni as collisioniTabernae, creaTabernae, fronte, pianterreno } from './scene/tabernae.js';
 import { ZOCCOLI, creaIntonaci, zoccolo } from './scene/intonaci.js';
-import { carriFermi, collisioniCarri, controMuro, creaArredi } from './scene/arredi.js';
+import { carriFermi, aTerra, controMuro, creaArredi, creaIngombri } from './scene/arredi.js';
 import { creaParticelle } from './scene/particelle.js';
 import { creaTetti, scatole } from './scene/tetti.js';
 import { ASCOLTANO, collisioniPodio, creaOratore } from './scene/oratore.js';
@@ -1260,7 +1260,8 @@ shadowCasters.push(ALBERI.mesh);
 allMaterials.push(ALBERI.material);
 // anfore, ceste, panche, carri e fontane (scene/arredi.js)
 const CARRI = carriFermi(STREETS, CROSSINGS.map(q => q.c), (x, z) => inPoly(x, z, WALLS));
-const ARREDI = creaArredi([...controMuro(HOUSES), ...CARRI, ...FONTANE.map(f => ({ tipo:'fontana', x:f.x, z:f.z, y:0, giro:0 }))], [clipPlane]);
+const OGGETTI = [...controMuro(HOUSES), ...CARRI, ...FONTANE.map(f => ({ tipo:'fontana', x:f.x, z:f.z, y:0, giro:0 }))];
+const ARREDI = creaArredi(OGGETTI, [clipPlane]);
 scene.add(ARREDI.gruppo); shadowCasters.push(...ARREDI.ombre); allMaterials.push(ARREDI.materiale);
 const INTERNI_VISITABILI = [...VISITABILI.map(b => arreda(b, [clipPlane])), creaOratore([clipPlane]), creaGineceo(CASE_INTERNE.vettii, [clipPlane]), creaFamiglia([clipPlane])];
 const TABERNAE = creaTabernae(HOUSES.filter(c => c.fronte).map(c => c.fronte), [clipPlane], BOTTEGAI);
@@ -1543,7 +1544,8 @@ for(const [k, c] of Object.entries(CASE_INTERNE)){
 MURI_INTERNI.push(...VISITABILI.map(collisioni), collisioniPodio());
 // le botteghe a parte: il punto d'ingresso nella città si cerca come se fossero
 // chiuse, se no si comincerebbe la visita dentro o addosso a una bottega
-const MURI_TUTTI = [...MURI_INTERNI, ...HOUSES.map(c => c.fronte && collisioniTabernae(c, c.fronte, HOUSES)).filter(Boolean), ...collisioniCarri(CARRI)];   // muri e arredi, con la stessa regola
+const MURI_TUTTI = [...MURI_INTERNI, ...HOUSES.map(c => c.fronte && collisioniTabernae(c, c.fronte, HOUSES)).filter(Boolean)];
+const toccaOggetti = creaIngombri(OGGETTI);   // anfore, ceste, panche, carri e fontane: vedi intralcio()
 // monumenti solidi (escluse le piazze percorribili: Foro, Foro Triangolare, Palestra)
 [[-131,16,26,20],[-148,26,20,16],[-107,42,30,14],[-80,40,28,26],
  [-74,54,26,14],[-64,36,16,14],[-55,-3,15,13],[-96,-24,18,14],
@@ -2046,11 +2048,21 @@ function groundY(){
 // dentro le case, e le porte più strette di 1,2 m restavano chiuse: misurato
 // sul modello, circa 88 m² irraggiungibili nel Fauno, 33 nei Vettii, 245 nel
 // Menandro. La prova d'avvio ora lo controlla (giro-comandi.js).
+// Gli oggetti in strada. La vigilia ci sono tutti; dopo restano le fontane,
+// finché il deposito non le copre (1 m di deposito: 0,25 unità).
+const intralcio = (x, z) => depositCurrent < 0.25 && toccaOggetti(x, z, R_INTERNI, epoch === 0);
+// Chi si trova già addosso a un oggetto (la fase è cambiata, o ci si è
+// arrivati in volo) deve poterne uscire: finché lo tocca, non lo ferma.
+const passoLibero = () => {
+  const addosso = intralcio(player.x, player.z);
+  return (x, z) => !blockedAt(x, z) && (addosso || !intralcio(x, z));
+};
 function tryMove(dx, dz){
+  const libero = passoLibero();
   const nx = player.x + dx;
-  if(!blockedAt(nx, player.z)) player.x = nx;
+  if(libero(nx, player.z)) player.x = nx;
   const nz = player.z + dz;
-  if(!blockedAt(player.x, nz)) player.z = nz;
+  if(libero(player.x, nz)) player.z = nz;
 }
 
 addEventListener('keydown', e => {
@@ -2201,7 +2213,7 @@ function camminaVerso(ev){
   pianoSuolo.constant = -groundY();
   if(!raycaster.ray.intersectPlane(pianoSuolo, puntoSuolo)) return false;
   if(puntoSuolo.distanceTo(camera.position) > 160) return false;
-  const punti = trovaPercorso({ libero:(x, z) => !blockedAt(x, z), da:[player.x, player.z],
+  const punti = trovaPercorso({ libero:passoLibero(), da:[player.x, player.z],
                                 a:[puntoSuolo.x, puntoSuolo.z], passo:CELLA, margine:10 });
   if(!punti){ fermaPercorso(); return false; }
   const [fx, fz] = punti[punti.length - 1];
@@ -3367,7 +3379,8 @@ if(new URLSearchParams(location.search).has('debug')){
     camera,
     percorsi: PERCORSI,
     solido: (x, z) => isSolid(x, z),
-    bloccato: (x, z) => blockedAt(x, z),
+    bloccato: (x, z) => blockedAt(x, z) || intralcio(x, z),
+    oggetti: () => OGGETTI.map(o => ({ tipo:o.tipo, ...aTerra(o) })),
     // un passo con la regola vera del movimento, da (x,z) di (dx,dz): dove
     // si arriva. Il giocatore torna dov'era.
     muovi(x, z, dx, dz){
