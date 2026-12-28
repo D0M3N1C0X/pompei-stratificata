@@ -34,7 +34,7 @@ def main():
     sorgente, uscita = sys.argv[-2], sys.argv[-1]
     lato = 4096
     campioni = 48
-    args = [a for a in sys.argv[1:] if not a.endswith(('.json', '.png'))]
+    args = [a for a in sys.argv[1:] if not a.endswith(('.json', '.png', '.webp'))]
     if args:
         lato = int(args[0])
     if len(args) > 1:
@@ -142,9 +142,12 @@ def main():
     # (885 → 184 kB per Pompei, scarto medio sotto un livello di grigio su 255).
     # Blender scrive WebP dalla 3.4; con una versione più vecchia l'enum non
     # c'è, e si scrive una PNG accanto, da convertire a mano.
-    scena.render.image_settings.color_mode = 'BW'
+    # A tre canali, perché il WebP di Blender non ne accetta uno solo; e con la
+    # vista «Standard»: quella di fabbrica (AgX) cambierebbe i grigi cotti.
+    scena.view_settings.view_transform = 'Standard'
     if uscita.endswith('.webp'):
         try:
+            scena.render.image_settings.color_mode = 'RGB'
             scena.render.image_settings.file_format = 'WEBP'
             scena.render.image_settings.quality = 90
             img.save_render(filepath=uscita, scene=scena)
