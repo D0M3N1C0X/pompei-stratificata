@@ -5,10 +5,7 @@ import {
   CanvasTexture,
   Color,
   ConeGeometry,
-  IcosahedronGeometry,
-  LineSegments,
   CylinderGeometry,
-  SphereGeometry,
   DirectionalLight,
   Fog,
   Group,
@@ -17,7 +14,6 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   Object3D,
@@ -41,7 +37,7 @@ import {
 import { AUDIO } from './audio.js';
 import { CONFRONTO } from './confronto.js';
 import { EPOCHS } from './data/epochs.js';
-import { EVENTI, DURATA, statoEruzione, puntoEvento } from './data/eruzione.js';
+import { DURATA, statoEruzione } from './data/eruzione.js';
 import { PERCORSI, MODALITA } from './data/classe.js';
 import { PLACES } from './data/places.js';
 import INTERNI_P from './data/pompei-interni.json';
@@ -85,6 +81,8 @@ import { creaColore } from './sistemi/colore.js';
 import { calcolaRaggi } from './sistemi/raggi.js';
 import { sorgenteVicina } from './sistemi/sorgenti.js';
 import { CHIAVE_CLASSE, creaClasse } from './ui/classe.js';
+import { creaBarraEruzione, eventoAttivo } from './ui/eruzione.js';
+import { creaColonna } from './scene/colonna.js';
 import { creaCinema } from './scene/cinema.js';
 import { t, fmt, LINGUE, linguaAttiva, scegliLingua } from './i18n/index.js';
 
@@ -1786,165 +1784,16 @@ function applyEpoch(i, silent){
    giorno (Plinio) e arriva all'alba del terzo; gli strati crescono uno
    dopo l'altro, la cenere cambia colore, il cielo si chiude, la corrente S4
    passa. Gli eventi senza un'ora documentata sono fasce, non istanti: vedi
-   src/data/eruzione.js. */
+   src/data/eruzione.js. La nube sta in scene/colonna.js, la barra delle ore in
+   ui/eruzione.js; qui c'è quello che l'eruzione fa alla scena. */
 const ERU_VEL = 0.5;                        // ore di eruzione per secondo
-// La linea del tempo non è lineare: quasi tutto accade nelle prime 21 ore,
-// che prendono l'82% della barra; il resto, fino all'alba del terzo giorno,
-// sta nella coda. La barra lo dice con un segno di piega.
-const PIEGA = 21, QUOTA_PIEGA = 0.82;
-const posOra = ore => ore <= PIEGA ? ore / PIEGA * QUOTA_PIEGA
-  : QUOTA_PIEGA + (ore - PIEGA) / (DURATA - PIEGA) * (1 - QUOTA_PIEGA);
-const oraPos = p => p <= QUOTA_PIEGA ? p / QUOTA_PIEGA * PIEGA
-  : PIEGA + (p - QUOTA_PIEGA) / (1 - QUOTA_PIEGA) * (DURATA - PIEGA);
+const COLONNA = creaColonna();
+scene.add(COLONNA.gruppo);
+const ERU_BARRA = creaBarraEruzione({ eru, vai:vaiEruzione, apri:() => apriEruzione(), chiudi:() => chiudiEruzione(), cambiaCitta:() => setErc(!ercOn) });
 const eruCielo = new Color(), eruNebbia = new Color();
-// La colonna sopra il Vesuvio, a forma di pino come la descrive Plinio
-// (Ep. 6.16.5–6): un tronco e una chioma che si allarga. Schematica e fuori
-// scala come il monte: i 15–30 km delle sintesi non entrano in questa
-// scena. Bianca, poi grigia e più alta; dopo la caduta si affloscia.
-const colonna = new Group(); colonna.visible = false; scene.add(colonna);
-const M_COLONNA = new MeshLambertMaterial({ color:0xe6e1d6, emissive:0x2a2621, transparent:true, opacity:0.95, fog:false });
-{
-  const tronco = new Mesh(new CylinderGeometry(0.16, 0.07, 1, 28, 1, true), M_COLONNA);
-  tronco.position.y = 0.4; tronco.scale.set(1, 0.8, 1);
-  const chioma = new Mesh(new SphereGeometry(0.5, 32, 16), M_COLONNA);
-  chioma.position.y = 0.86; chioma.scale.set(1.25, 0.32, 1.25);
-  const sbuffo = new Mesh(new SphereGeometry(0.5, 24, 12), M_COLONNA);
-  sbuffo.position.set(0.32, 0.8, 0.2); sbuffo.scale.set(0.7, 0.24, 0.6);   // la chioma piega col vento
-  colonna.add(tronco, chioma, sbuffo);
-  colonna.position.set(-66, 82, -252);       // il cratere (vedi costruisciVesuvio)
-}
-/* La colonna a cavolfiore e i lampi (7 novembre 2026). Gli sbuffi attorno al
-   tronco e sotto la chioma tolgono il profilo liscio; respirano piano mentre
-   l'eruzione scorre. I lampi: Plinio il Giovane, a Miseno, vede la nube nera
-   squarciata da lingue di fuoco, «fulguribus illae et similes et maiores
-   erant» (Ep. 6.20.9). Forma, frequenza e posizione qui sono [disegno]. */
-const SBUFFI = [];
-{
-  const geo = new IcosahedronGeometry(0.5, 2);
-  let seme = 79;
-  const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
-  // lungo il tronco, sempre più larghi salendo
-  for(let i = 0; i < 18; i++){
-    const y = 0.06 + i * 0.042, r = 0.05 + y * 0.12, a = caso() * Math.PI * 2;
-    SBUFFI.push({ x:Math.cos(a) * r * 0.6, y, z:Math.sin(a) * r * 0.6, s:r * (1.3 + caso() * 0.7) });
-  }
-  // sotto e attorno alla chioma, che si allarga sottovento
-  for(let i = 0; i < 26; i++){
-    const a = caso() * Math.PI * 2, r = 0.25 + caso() * 0.42;
-    SBUFFI.push({ x:Math.cos(a) * r + 0.12, y:0.8 + caso() * 0.12 - r * 0.08, z:Math.sin(a) * r * 0.9, s:0.14 + caso() * 0.16 });
-  }
-  // tutti in una sola istanza: una chiamata di disegno invece di quarantaquattro
-  SBUFFI.mesh = new InstancedMesh(geo, M_COLONNA, SBUFFI.length);
-  SBUFFI.mesh.frustumCulled = false;
-  for(const b of SBUFFI){ b.s *= 1.35; b.fase = caso() * 6.28; }
-  colonna.add(SBUFFI.mesh);
-}
-const sbuffoM = new Object3D();
-// il lampo: un segmento spezzato dentro la nube, acceso per pochi decimi
-const lampo = (() => {
-  const pts = [];
-  let x = 0, y = 0.84, z = 0;
-  for(let i = 0; i < 9; i++){
-    const nx = x + (Math.sin(i * 7.3) * 0.06), ny = y - 0.035, nz = z + Math.cos(i * 4.1) * 0.04;
-    pts.push(x, y, z, nx, ny, nz); x = nx; y = ny; z = nz;
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(pts), 3));
-  const l = new LineSegments(g, new LineBasicMaterial({ color:0xfff4d8, fog:false, transparent:true, opacity:0.95 }));
-  l.visible = false;
-  colonna.add(l);
-  return l;
-})();
-const EMISSIVA_NUBE = new Color(0x2a2621), EMISSIVA_LAMPO = new Color(0xb8a98a);
-let lampoResto = 0, lampoAttesa = 3;
-function animaNube(dt, t, buio){
-  if(!colonna.visible) return;
-  SBUFFI.forEach((b, i) => {
-    sbuffoM.position.set(b.x, b.y, b.z);
-    sbuffoM.scale.setScalar(b.s * (1 + Math.sin(t * 0.35 + b.fase) * 0.08));
-    sbuffoM.updateMatrix();
-    SBUFFI.mesh.setMatrixAt(i, sbuffoM.matrix);
-  });
-  SBUFFI.mesh.instanceMatrix.needsUpdate = true;
-  colonna.rotation.y = Math.sin(t * 0.05) * 0.08;
-  // al buio, un lampo ogni tre-sette secondi [disegno]
-  if(lampoResto > 0){
-    lampoResto -= dt;
-    if(lampoResto <= 0){ lampo.visible = false; M_COLONNA.emissive.copy(EMISSIVA_NUBE); }
-  } else if(buio > 0.45 && (lampoAttesa -= dt) <= 0){
-    lampoAttesa = 3 + ((Math.sin(t * 12.9898) * 43758.5453) % 1 + 1) % 1 * 4;
-    lampoResto = 0.14;
-    lampo.position.set(Math.sin(t) * 0.18, 0, Math.cos(t * 1.3) * 0.15);
-    lampo.rotation.y = t;
-    lampo.visible = true;
-    M_COLONNA.emissive.copy(EMISSIVA_LAMPO);
-  }
-}
-function aggiornaColonna(ore, buio){
-  const cresce = Math.max(0, Math.min(1, ore / 2));
-  const alta = ore < 9 ? 0.72 : 0.72 + 0.28 * Math.min(1, (ore - 9) / 2);
-  const cala = ore < 18 ? 1 : Math.max(0, 1 - (ore - 18) / 5);
-  const k = cresce * alta * cala;
-  colonna.visible = eru.on && k > 0.02;
-  colonna.scale.set(150 * k, 105 * k, 150 * k);
-  const grigia = ore >= 9 ? Math.min(1, (ore - 9) / 2) : 0;
-  M_COLONNA.color.setRGB(0.90 - grigia*0.36, 0.88 - grigia*0.36, 0.84 - grigia*0.36)
-    .multiplyScalar(1.15 - buio * 0.35);
-  M_COLONNA.opacity = 0.93 * Math.min(1, cala * 1.4);
-}
 const ERU_CHIARO = new Color(0x8f8a7e), ERU_SCURO = new Color(0x15130f), ERU_CORRENTE = new Color(0x5d574d);
-const eruEl = id => document.getElementById(id);
-const oraLeggibile = ore => {
-  const h = 13 + ore, giorno = 1 + Math.floor(h / 24), hh = Math.floor(h % 24), mm = Math.round((h % 1) * 60 / 15) * 15;
-  return { giorno, hh: mm === 60 ? (hh + 1) % 24 : hh, mm: mm === 60 ? 0 : mm };
-};
-function testoOra(ore){
-  const o = oraLeggibile(ore);
-  return { giorno: t('ui.eru.giorno', { n: fmt().n(o.giorno) }), ora: t('ui.eru.verso', { ora: fmt().orologio(o.hh, o.mm) }) };
-}
-function eventoAttivo(ore){
-  let ev = EVENTI[0];
-  for(const e of EVENTI) if(puntoEvento(e) <= ore + 1e-6) ev = e;
-  return ev;
-}
 function aggiornaPortaEruzione(){
-  eruEl('eruApri').hidden = epoch !== 1 || eru.on || sectionOn || ercOn || compareOn;
-}
-function costruisciSegni(){
-  const box = eruEl('eruSegni');
-  box.innerHTML = '<i class="eruPiega" style="left:' + (100 * QUOTA_PIEGA) + '%"></i>';
-  for(const e of EVENTI){
-    if(e.t1 !== undefined){
-      const f = document.createElement('i'); f.className = 'eruFascia';
-      f.style.left = (100 * posOra(e.t0)) + '%'; f.style.width = (100 * (posOra(e.t1) - posOra(e.t0))) + '%';
-      box.appendChild(f);
-    }
-    const b = document.createElement('button');
-    b.className = 'eruSegno c-' + e.certezza; b.dataset.id = e.id;
-    b.style.left = (100 * posOra(puntoEvento(e))) + '%';
-    b.setAttribute('aria-label', t('eruzione.' + e.id + '.titolo'));
-    b.title = t('eruzione.' + e.id + '.titolo');
-    b.addEventListener('click', () => { suonaEruzione(false); vaiEruzione(puntoEvento(e)); });
-    box.appendChild(b);
-  }
-}
-function mostraEvento(ev){
-  if(eru.ultimo === ev.id) return;
-  eru.ultimo = ev.id;
-  const k = 'eruzione.' + ev.id;
-  eruEl('eruLuogo').textContent = t('ui.eru.luoghi.' + ev.luogo);
-  let quando;
-  if(ev.t1 !== undefined){
-    const a = oraLeggibile(ev.t0), b = oraLeggibile(ev.t1);
-    quando = t('ui.eru.fascia', { da: fmt().orologio(a.hh, a.mm), a: fmt().orologio(b.hh, b.mm) });
-  } else quando = testoOra(ev.t0).ora;
-  eruEl('eruQuando').textContent = quando;
-  eruEl('eruTitolo').textContent = t(k + '.titolo');
-  eruEl('eruCorpo').innerHTML = t(k + '.testo');
-  eruEl('eruCert').textContent = t('ui.eru.certezza.' + ev.certezza);
-  eruEl('eruCert').className = 'eruCert c-' + ev.certezza;
-  eruEl('eruFonte').innerHTML = t(k + '.fonte');
-  document.querySelectorAll('.eruSegno').forEach(b => b.classList.toggle('on', b.dataset.id === ev.id));
+  ERU_BARRA.porta(epoch === 1 && !eru.on && !sectionOn && !ercOn && !compareOn);
 }
 function vaiEruzione(ore){
   eru.ore = Math.max(0, Math.min(DURATA, ore));
@@ -1959,7 +1808,7 @@ function vaiEruzione(ore){
   lapilli.points.visible = st.cenere;
   lapilli.points.material.color.setHex(st.cenereGrigia ? 0x9c978d : 0xe8e3d4);
   eru.buio = st.buio;
-  aggiornaColonna(eru.ore, st.buio);
+  COLONNA.aggiorna(eru.ore, st.buio, eru.on);
   // il cielo e la nebbia: la nube, la notte, la corrente che passa
   eru.luce = 1 - st.buio * 0.92;
   eruCielo.copy(ERU_CHIARO).lerp(ERU_SCURO, st.buio).lerp(ERU_CORRENTE, st.corrente);
@@ -1969,58 +1818,32 @@ function vaiEruzione(ore){
   scene.fog.near = 2 + 60 * (1 - st.buio) * (1 - st.corrente);
   scene.fog.far = Math.max(14, (eru.farBase || 860) * (1 - 0.82 * st.buio) * (1 - 0.95 * st.corrente));
   applyLight();
-  // l'interfaccia
-  const o = testoOra(eru.ore);
-  eruEl('eruGiorno').textContent = o.giorno;
-  eruEl('eruOrario').textContent = o.ora;
-  eruEl('eruRange').value = String(Math.round(posOra(eru.ore) * 1000));
-  eruEl('eruRange').setAttribute('aria-valuetext', o.giorno + ', ' + o.ora);
-  mostraEvento(eventoAttivo(eru.ore));
-  // quanto deposito c'è, qui e adesso: il numero che cambia sotto gli occhi
-  if(ercOn){
-    const mE = ERCOLANO.eruzione(eru.ore) || 0;
-    eruEl('eruQuota').textContent = t('ui.eru.quotaErcolano', { m: fmt().n(Math.round(mE)) });
-  } else {
-    const mP = Math.round(depositCurrent * 4 * 10) / 10;
-    eruEl('eruQuota').textContent = t('ui.eru.quotaPompei', { m: fmt().n(mP) });
-  }
+  const metri = ercOn ? Math.round(ERCOLANO.eruzione(eru.ore) || 0) : Math.round(depositCurrent * 4 * 10) / 10;
+  ERU_BARRA.aggiorna(ercOn, metri);
   scriviStato();
-}
-function segnaCittaEruzione(){
-  eruEl('eruCitta').textContent = t(ercOn ? 'ui.eru.aPompei' : 'ui.eru.aErcolano');
-}
-function suonaEruzione(on){
-  eru.play = on && eru.ore < DURATA;
-  const b = eruEl('eruPlay');
-  b.setAttribute('aria-pressed', eru.play ? 'true' : 'false');
-  b.querySelector('span').textContent = t(eru.play ? 'ui.eru.pausa' : 'ui.eru.avvia');
 }
 function apriEruzione(ore){
   if(epoch !== 1) applyEpoch(1);
   if(sectionOn) setSection(false);
   eru.on = true; eru.ultimo = null;
   eru.farBase = scene.fog.far;
-  document.body.classList.add('eru-on');
-  eruEl('eruBar').hidden = false;
-  costruisciSegni();
-  segnaCittaEruzione();
+  ERU_BARRA.mostra(true);
+  ERU_BARRA.citta(ercOn);
   vaiEruzione(ore ?? 0);
-  suonaEruzione(ore === undefined);
+  ERU_BARRA.suona(ore === undefined);
   aggiornaPortaEruzione();
 }
 function chiudiEruzione(silenzioso){
   if(ercOn) ERCOLANO.eruzione(null);
   eru.on = false; eru.play = false; eru.luce = 1;
-  document.body.classList.remove('eru-on');
-  eruEl('eruBar').hidden = true;
-  colonna.visible = false;
+  ERU_BARRA.mostra(false);
   crescitaStrati(1, 1, 1);
   scene.fog.near = 240; scene.fog.far = eru.farBase || scene.fog.far;
   depositTarget = EPOCHS[epoch].deposit;
   ashGroup.children[0].material.color.setHex(0xcfc9bb);
   ashGroup.visible = !!EPOCHS[epoch].ash;
   lapilli.points.visible = false;
-  lampo.visible = false; lampoResto = 0; M_COLONNA.emissive.copy(EMISSIVA_NUBE);
+  COLONNA.spegni();
   updateSun();
   aggiornaPortaEruzione();
   if(!silenzioso) scriviStato();
@@ -2031,26 +1854,8 @@ function aggiornaEruzione(dt){
   vaiEruzione(eru.ore + dt * ERU_VEL);
   // una breve sosta su ogni evento nuovo, perché si legga
   if(eventoAttivo(eru.ore) !== prima){ eru.sosta = 2.5; }
-  if(eru.ore >= DURATA) suonaEruzione(false);
+  if(eru.ore >= DURATA) ERU_BARRA.suona(false);
 }
-eruEl('eruStart').addEventListener('click', () => apriEruzione());
-eruEl('eruPlay').addEventListener('click', () => {
-  if(eru.ore >= DURATA) vaiEruzione(0);
-  suonaEruzione(!eru.play);
-});
-eruEl('eruChiudi').addEventListener('click', () => chiudiEruzione());
-eruEl('eruCitta').addEventListener('click', () => setErc(!ercOn));
-eruEl('eruRange').addEventListener('input', e => { suonaEruzione(false); vaiEruzione(oraPos(Number(e.target.value) / 1000)); });
-eruEl('eruPrev').addEventListener('click', () => {
-  suonaEruzione(false);
-  const prima = [...EVENTI].reverse().find(e => puntoEvento(e) < eru.ore - 0.01);
-  vaiEruzione(prima ? puntoEvento(prima) : 0);
-});
-eruEl('eruNext').addEventListener('click', () => {
-  suonaEruzione(false);
-  const dopo = EVENTI.find(e => puntoEvento(e) > eru.ore + 0.01);
-  vaiEruzione(dopo ? puntoEvento(dopo) : DURATA);
-});
 
 /* ------------------------------------------------------------ in classe
    Il riquadro sta in src/ui/classe.js; qui c'è come la scena arriva a una
@@ -2066,7 +1871,7 @@ function portaATappa(tp){
   if(tp.tipo === 'eruzione'){
     closePanel();
     if(eru.on) vaiEruzione(tp.ore); else apriEruzione(tp.ore);
-    suonaEruzione(false);
+    ERU_BARRA.suona(false);
     if((tp.citta === 'ercolano') !== ercOn) setErc(tp.citta === 'ercolano');
   } else {
     if(eru.on) chiudiEruzione(true);
@@ -2933,7 +2738,7 @@ function setErc(v){
   }
   setErcAlto(false);
   // l'eruzione continua nell'altra città, alla stessa ora
-  if(eru.on){ vaiEruzione(eru.ore); segnaCittaEruzione(); }
+  if(eru.on){ vaiEruzione(eru.ore); ERU_BARRA.citta(ercOn); }
   aggiornaComandiErcolano();
   if(ercOn) segnaGalleria();
   if(!ercOn){
@@ -3156,7 +2961,7 @@ function passo(){
 
   if(eru.on){
     if(eru.sosta > 0) eru.sosta -= dt; else aggiornaEruzione(dt);
-    animaNube(dt, t, eru.buio || 0);
+    COLONNA.anima(dt, t, eru.buio || 0);
     contornoMisura.visible = depositCurrent < 0.05;
   } else {
     depositCurrent += (depositTarget - depositCurrent) * Math.min(1, dt*2.2);

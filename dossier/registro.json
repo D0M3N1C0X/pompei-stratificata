@@ -476,7 +476,7 @@
         "en": "The lightning in the cloud is in Pliny the Younger (<em>Ep.</em> 6.20.9), but its shape and frequency are a design choice; the speed of those fleeing (1.4–2.4 m/s) is staging. The lapilli fall at 8–18 m/s. The change from white to grey pumice is placed halfway through the fall, in proportion to the thicknesses, and a third of the deposit of the currents arrives with the one that enters the city. At Herculaneum the hour of each pulse, the deposit each one leaves and the empty city after the first are design; Vesuvius is in its true direction, but 2 km away instead of 6.8."
       },
       "codice": {
-        "src/app.js": {
+        "src/scene/colonna.js": {
           "disegno": 2
         },
         "src/data/eruzione.js": {
