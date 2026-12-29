@@ -10,6 +10,7 @@ name: App iOS
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'app/ios/**'
       - 'capacitor.config.json'
@@ -61,8 +62,8 @@ jobs:
             build
 
       # Compilare non basta: l'app deve anche aprirsi. Si avvia su un iPhone
-      # simulato, si guarda che dopo un minuto sia ancora viva e si tengono
-      # due schermate (scheda Actions, in fondo al lancio).
+      # simulato, si guarda che dopo un minuto sia ancora viva e che lo schermo
+      # non sia vuoto, e si tengono due schermate (scheda Actions, in fondo al lancio).
       - name: Apre l'app su un iPhone simulato
         run: |
           app=$(find "$RUNNER_TEMP/xcode/Build/Products" -maxdepth 2 -name App.app | head -1)
@@ -81,6 +82,8 @@ jobs:
             echo "::error::L'app si è chiusa da sola entro un minuto dall'avvio."
             exit 1
           fi
+          sips -s format bmp -Z 200 "$RUNNER_TEMP/schermate/2-dopo-un-minuto.png" --out "$RUNNER_TEMP/schermata.bmp"
+          python3 scripts/schermata-viva.py "$RUNNER_TEMP/schermata.bmp"
 
       - name: Schermate
         if: always()
