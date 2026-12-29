@@ -10,11 +10,13 @@ name: App iOS
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'app/ios/**'
       - 'capacitor.config.json'
       - 'scripts/app-www.js'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/app-ios.yml'
   pull_request:
     paths:
@@ -22,6 +24,7 @@ on:
       - 'capacitor.config.json'
       - 'scripts/app-www.js'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/app-ios.yml'
 
 jobs:
@@ -54,5 +57,38 @@ jobs:
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/xcode" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      # Compilare non basta: l'app deve anche aprirsi. Si avvia su un iPhone
+      # simulato, si guarda che dopo un minuto sia ancora viva e che lo schermo
+      # non sia vuoto, e si tengono due schermate (scheda Actions, in fondo al lancio).
+      - name: Apre l'app su un iPhone simulato
+        run: |
+          app=$(find "$RUNNER_TEMP/xcode/Build/Products" -maxdepth 2 -name App.app | head -1)
+          id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          iphone=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          mkdir -p "$RUNNER_TEMP/schermate"
+          xcrun simctl boot "$iphone"
+          xcrun simctl bootstatus "$iphone"
+          xcrun simctl install "$iphone" "$app"
+          xcrun simctl launch "$iphone" "$id"
+          sleep 15
+          xcrun simctl io "$iphone" screenshot "$RUNNER_TEMP/schermate/1-avvio.png"
+          sleep 45
+          xcrun simctl io "$iphone" screenshot "$RUNNER_TEMP/schermate/2-dopo-un-minuto.png"
+          if ! xcrun simctl spawn "$iphone" launchctl list | grep -F "$id"; then
+            echo "::error::L'app si è chiusa da sola entro un minuto dall'avvio."
+            exit 1
+          fi
+          sips -s format bmp -Z 200 "$RUNNER_TEMP/schermate/2-dopo-un-minuto.png" --out "$RUNNER_TEMP/schermata.bmp"
+          python3 scripts/schermata-viva.py "$RUNNER_TEMP/schermata.bmp"
+
+      - name: Schermate
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: schermate-iphone
+          path: ${{ runner.temp }}/schermate
+          if-no-files-found: ignore

@@ -37,8 +37,11 @@ npm run app
 Ricostruisce il simulatore, ricompone `app/www/` e lo copia nel progetto
 Xcode. Il flusso **App iOS** su GitHub (`.github/workflows/app-ios.yml`) fa la
 stessa cosa su un Mac con l'Xcode attuale e compila per il simulatore, senza
-firma. Parte da solo quando cambia qualcosa sotto `app/ios/`, e dalla scheda
-Actions si può lanciare a mano.
+firma; poi apre l'app su un iPhone simulato e tiene due schermate. Parte da
+solo quando cambia qualcosa sotto `app/ios/` o tra le dipendenze, e dalla
+scheda Actions si può lanciare a mano.
+
+Capacitor è alla 8.7.2 dal 29 dicembre 2026. `npm audit` non segnala niente.
 
 ## Il vincolo: questo Mac
 
